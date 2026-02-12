@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { PostCard } from '@/components/post-card';
@@ -27,6 +28,7 @@ const fetchLikedPosts = async ({ pageParam }: { pageParam?: number }) => {
 };
 
 export default function LikedPostsScreen() {
+  const router = useRouter();
   const {
     data,
     fetchNextPage,
@@ -77,6 +79,7 @@ export default function LikedPostsScreen() {
             likesCount={item._count.likes}
             commentsCount={item._count.comments}
             createdAt={item.createdAt}
+            onPress={() => router.push(`/(tabs)/profile/posts/${item.id}`)}
           />
         )}
         onEndReached={() => {

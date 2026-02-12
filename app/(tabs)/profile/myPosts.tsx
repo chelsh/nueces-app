@@ -1,9 +1,10 @@
-import React from 'react';
-import { View, FlatList, StyleSheet, ActivityIndicator } from 'react-native';
-import { useInfiniteQuery } from '@tanstack/react-query';
-import api from '@/lib/api';
-import { PostCard } from '@/components/post-card';
-import { EmptyState } from '@/components/empty-state';
+import React from "react";
+import { View, FlatList, StyleSheet, ActivityIndicator } from "react-native";
+import { useRouter } from "expo-router";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import api from "@/lib/api";
+import { PostCard } from "@/components/post-card";
+import { EmptyState } from "@/components/empty-state";
 
 interface Post {
   id: number;
@@ -20,28 +21,24 @@ interface Post {
 }
 
 const fetchMyPosts = async ({ pageParam }: { pageParam?: number }) => {
-  const { data } = await api.get<Post[]>('/posts/my/posts', {
+  const { data } = await api.get<Post[]>("/posts/my/posts", {
     params: { lastId: pageParam },
   });
   return data;
 };
 
 export default function MyPostsScreen() {
-  const {
-    data,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isLoading,
-  } = useInfiniteQuery({
-    queryKey: ['myPosts'],
-    queryFn: fetchMyPosts,
-    getNextPageParam: (lastPage) => {
-      if (lastPage.length === 0) return undefined;
-      return lastPage[lastPage.length - 1]?.id;
-    },
-    initialPageParam: undefined,
-  });
+  const router = useRouter();
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
+    useInfiniteQuery({
+      queryKey: ["myPosts"],
+      queryFn: fetchMyPosts,
+      getNextPageParam: (lastPage) => {
+        if (lastPage.length === 0) return undefined;
+        return lastPage[lastPage.length - 1]?.id;
+      },
+      initialPageParam: undefined,
+    });
 
   const posts = data?.pages.flat() ?? [];
 
@@ -77,6 +74,7 @@ export default function MyPostsScreen() {
             likesCount={item._count.likes}
             commentsCount={item._count.comments}
             createdAt={item.createdAt}
+            onPress={() => router.push(`/(tabs)/profile/posts/${item.id}`)}
           />
         )}
         onEndReached={() => {
@@ -86,7 +84,9 @@ export default function MyPostsScreen() {
         }}
         onEndReachedThreshold={0.5}
         ListFooterComponent={
-          isFetchingNextPage ? <ActivityIndicator style={styles.loader} /> : null
+          isFetchingNextPage ? (
+            <ActivityIndicator style={styles.loader} />
+          ) : null
         }
       />
     </View>
@@ -96,12 +96,12 @@ export default function MyPostsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
   },
   centerContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   loader: {
     padding: 16,

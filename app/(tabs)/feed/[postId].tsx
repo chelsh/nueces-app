@@ -86,6 +86,9 @@ export default function PostDetailScreen() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['post', postId] });
       queryClient.invalidateQueries({ queryKey: ['posts'] });
+      queryClient.invalidateQueries({ queryKey: ['myPosts'] });
+      queryClient.invalidateQueries({ queryKey: ['likedPosts'] });
+      queryClient.invalidateQueries({ queryKey: ['commentedPosts'] });
     },
   });
 
@@ -96,6 +99,10 @@ export default function PostDetailScreen() {
     onSuccess: () => {
       setComment('');
       queryClient.invalidateQueries({ queryKey: ['post', postId] });
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+      queryClient.invalidateQueries({ queryKey: ['myPosts'] });
+      queryClient.invalidateQueries({ queryKey: ['likedPosts'] });
+      queryClient.invalidateQueries({ queryKey: ['commentedPosts'] });
     },
   });
 
