@@ -1,0 +1,164 @@
+import React from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  ActivityIndicator,
+  TouchableOpacity,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { Ionicons } from '@expo/vector-icons';
+import api from '@/lib/api';
+import { EmptyState } from '@/components/empty-state';
+
+interface ChatRoom {
+  id: number;
+  users: Array<{
+    id: number;
+    username: string;
+  }>;
+  chatMessages: Array<{
+    id: number;
+    content: string;
+    user: {
+      id: number;
+      username: string;
+    };
+    createdAt: string;
+  }>;
+  updatedAt: string;
+}
+
+const fetchChatRooms = async ({ pageParam }: { pageParam?: number }) => {
+  const { data } = await api.get<ChatRoom[]>('/chats', {
+    params: { lastId: pageParam },
+  });
+  return data;
+};
+
+export default function ChatListScreen() {
+  const router = useRouter();
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+  } = useInfiniteQuery({
+    queryKey: ['chatRooms'],
+    queryFn: fetchChatRooms,
+    getNextPageParam: (lastPage) => {
+      if (lastPage.length === 0) return undefined;
+      return lastPage[lastPage.length - 1]?.id;
+    },
+    initialPageParam: undefined,
+  });
+
+  const chatRooms = data?.pages.flat() ?? [];
+
+  if (isLoading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  if (chatRooms.length === 0) {
+    return (
+      <EmptyState
+        icon="chatbubbles-outline"
+        title="No chats yet"
+        subtitle="Start a conversation!"
+      />
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <FlatList
+        data={chatRooms}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={({ item }) => {
+          const otherUser = item.users[0]; // 상대방 (1:1 채팅 가정)
+          const lastMessage = item.chatMessages[0];
+
+          return (
+            <TouchableOpacity
+              style={styles.chatItem}
+              onPress={() => router.push(`/(tabs)/chat/${item.id}`)}
+            >
+              <View style={styles.avatarContainer}>
+                <Ionicons name="person-circle-outline" size={50} color="#666" />
+              </View>
+              <View style={styles.chatInfo}>
+                <Text style={styles.username}>@{otherUser.username}</Text>
+                {lastMessage ? (
+                  <Text style={styles.lastMessage} numberOfLines={1}>
+                    {lastMessage.content}
+                  </Text>
+                ) : (
+                  <Text style={styles.noMessage}>No messages yet</Text>
+                )}
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </TouchableOpacity>
+          );
+        }}
+        onEndReached={() => {
+          if (hasNextPage && !isFetchingNextPage) {
+            fetchNextPage();
+          }
+        }}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={
+          isFetchingNextPage ? <ActivityIndicator style={styles.loader} /> : null
+        }
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  chatItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  avatarContainer: {
+    marginRight: 12,
+  },
+  chatInfo: {
+    flex: 1,
+  },
+  username: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  lastMessage: {
+    fontSize: 14,
+    color: '#666',
+  },
+  noMessage: {
+    fontSize: 14,
+    color: '#999',
+    fontStyle: 'italic',
+  },
+  loader: {
+    padding: 16,
+  },
+});
