@@ -74,7 +74,7 @@ export default function LikedPostsScreen() {
             likesCount={item._count.likes}
             commentsCount={item._count.comments}
             createdAt={item.createdAt}
-            onPress={() => router.push(`/(tabs)/profile/posts/${item.id}`)}
+            onPress={() => router.push(`/(tabs)/profile/${item.id}` as any)}
           />
         )}
         onEndReached={() => {
