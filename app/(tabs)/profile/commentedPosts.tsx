@@ -2,7 +2,7 @@ import React from "react";
 import { View, FlatList, StyleSheet, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import api from "@/lib/api";
+import { api } from "@/lib/api";
 import { PostCard } from "@/components/post-card";
 import { EmptyState } from "@/components/empty-state";
 

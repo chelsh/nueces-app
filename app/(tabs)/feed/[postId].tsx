@@ -9,12 +9,14 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import api from '@/lib/api';
+import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/contexts/auth-context';
 
 interface Comment {
   id: number;
@@ -70,6 +72,8 @@ function formatTime(dateString: string): string {
 
 export default function PostDetailScreen() {
   const { postId } = useLocalSearchParams<{ postId: string }>();
+  const router = useRouter();
+  const { user } = useAuth();
   const [comment, setComment] = useState('');
   const queryClient = useQueryClient();
 
@@ -106,6 +110,36 @@ export default function PostDetailScreen() {
     },
   });
 
+  const createChatMutation = useMutation({
+    mutationFn: async (data: {
+      otherUserId: number;
+      otherUsername: string;
+    }) => {
+      const response = await api.post('/chats', {
+        otherUserId: data.otherUserId,
+      });
+      return { ...response.data, otherUsername: data.otherUsername };
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['chatRooms'] });
+      
+      router.navigate('/(tabs)/chat');
+      
+      setTimeout(() => {
+        router.push({
+          pathname: `/(tabs)/chat/${data.id}` as any,
+          params: { otherUsername: data.otherUsername },
+        });
+      }, 50);
+    },
+    onError: (error: any) => {
+      Alert.alert(
+        'Error',
+        error.response?.data?.message || 'Failed to create chat'
+      );
+    },
+  });
+
   if (isLoading) {
     return (
       <View style={styles.centerContainer}>
@@ -132,6 +166,14 @@ export default function PostDetailScreen() {
     }
   };
 
+  const handleStartChat = () => {
+    if (!post) return;
+    createChatMutation.mutate({
+      otherUserId: post.user.id,
+      otherUsername: post.user.username,
+    });
+  };
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -144,6 +186,19 @@ export default function PostDetailScreen() {
             <View style={styles.userInfo}>
               <Ionicons name="person-circle-outline" size={24} color="#666" />
               <Text style={styles.username}>@{post.user.username}</Text>
+              {user && user.id !== post.user.id && (
+                <TouchableOpacity
+                  onPress={handleStartChat}
+                  disabled={createChatMutation.isPending}
+                  style={styles.chatButton}
+                >
+                  {createChatMutation.isPending ? (
+                    <ActivityIndicator size="small" color="#007AFF" />
+                  ) : (
+                    <Ionicons name="chatbubbles-outline" size={18} color="#007AFF" />
+                  )}
+                </TouchableOpacity>
+              )}
             </View>
             <Text style={styles.postTime}>{formatTime(post.createdAt)}</Text>
           </View>
@@ -262,6 +317,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#666',
+  },
+  chatButton: {
+    padding: 4,
+    marginLeft: 4,
   },
   postTime: {
     fontSize: 14,

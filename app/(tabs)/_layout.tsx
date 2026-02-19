@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
+import { CommonActions } from '@react-navigation/native';
 
 import { HapticTab } from '@/components/haptic-tab';
 import { Colors } from '@/constants/theme';
@@ -24,6 +25,17 @@ export default function TabLayout() {
             <Ionicons name="newspaper-outline" size={size} color={color} />
           ),
         }}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+            navigation.dispatch(
+              CommonActions.reset({
+                index: 0,
+                routes: [{ name: 'feed', state: { routes: [{ name: 'index' }] } }],
+              })
+            );
+          },
+        })}
       />
       <Tabs.Screen
         name="chat"
@@ -33,6 +45,17 @@ export default function TabLayout() {
             <Ionicons name="chatbubbles-outline" size={size} color={color} />
           ),
         }}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+            navigation.dispatch(
+              CommonActions.reset({
+                index: 0,
+                routes: [{ name: 'chat', state: { routes: [{ name: 'index' }] } }],
+              })
+            );
+          },
+        })}
       />
       <Tabs.Screen
         name="profile"
@@ -42,6 +65,17 @@ export default function TabLayout() {
             <Ionicons name="person-outline" size={size} color={color} />
           ),
         }}
+        listeners={({ navigation }) => ({
+          tabPress: (e) => {
+            e.preventDefault();
+            navigation.dispatch(
+              CommonActions.reset({
+                index: 0,
+                routes: [{ name: 'profile', state: { routes: [{ name: 'index' }] } }],
+              })
+            );
+          },
+        })}
       />
     </Tabs>
   );

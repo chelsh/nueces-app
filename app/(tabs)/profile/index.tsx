@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -7,45 +7,48 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@/contexts/auth-context';
-import api from '@/lib/api';
-import { Button } from '@/components/ui/button';
+} from "react-native";
+import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/auth-context";
+import { api } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, isLoading: authLoading } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState("");
   const queryClient = useQueryClient();
 
   const updateUsernameMutation = useMutation({
     mutationFn: async (newUsername: string) => {
-      const { data } = await api.patch('/auth/me', { username: newUsername });
+      const { data } = await api.patch("/auth/me", { username: newUsername });
       return data;
     },
     onSuccess: () => {
       setIsEditing(false);
-      Alert.alert('Success', 'Username updated successfully');
+      Alert.alert("Success", "Username updated successfully");
       // 사용자 정보 다시 가져오기
-      queryClient.invalidateQueries({ queryKey: ['user'] });
+      queryClient.invalidateQueries({ queryKey: ["user"] });
     },
     onError: (error: any) => {
-      Alert.alert('Error', error.response?.data?.message || 'Failed to update username');
+      Alert.alert(
+        "Error",
+        error.response?.data?.message || "Failed to update username",
+      );
     },
   });
 
   const handleEditUsername = () => {
-    setUsername(user?.username || '');
+    setUsername(user?.username || "");
     setIsEditing(true);
   };
 
   const handleSaveUsername = () => {
     if (username.trim().length < 3) {
-      Alert.alert('Error', 'Username must be at least 3 characters');
+      Alert.alert("Error", "Username must be at least 3 characters");
       return;
     }
     updateUsernameMutation.mutate(username.trim());
@@ -53,7 +56,7 @@ export default function ProfileScreen() {
 
   const handleCancelEdit = () => {
     setIsEditing(false);
-    setUsername('');
+    setUsername("");
   };
 
   if (authLoading) {
@@ -111,7 +114,7 @@ export default function ProfileScreen() {
       <View style={styles.menuSection}>
         <TouchableOpacity
           style={styles.menuItem}
-          onPress={() => router.push('/(tabs)/profile/myPosts')}
+          onPress={() => router.push("/(tabs)/profile/myPosts")}
         >
           <Ionicons name="document-text-outline" size={24} color="#333" />
           <Text style={styles.menuText}>My Posts</Text>
@@ -120,7 +123,7 @@ export default function ProfileScreen() {
 
         <TouchableOpacity
           style={styles.menuItem}
-          onPress={() => router.push('/(tabs)/profile/likedPosts')}
+          onPress={() => router.push("/(tabs)/profile/likedPosts")}
         >
           <Ionicons name="heart-outline" size={24} color="#333" />
           <Text style={styles.menuText}>Liked Posts</Text>
@@ -129,7 +132,7 @@ export default function ProfileScreen() {
 
         <TouchableOpacity
           style={styles.menuItem}
-          onPress={() => router.push('/(tabs)/profile/commentedPosts')}
+          onPress={() => router.push("/(tabs)/profile/commentedPosts")}
         >
           <Ionicons name="chatbox-outline" size={24} color="#333" />
           <Text style={styles.menuText}>Commented Posts</Text>
@@ -143,68 +146,68 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
   },
   centerContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   userSection: {
     padding: 24,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-    alignItems: 'center',
+    borderBottomColor: "#eee",
+    alignItems: "center",
   },
   avatarContainer: {
     marginBottom: 16,
   },
   usernameContainer: {
-    width: '100%',
+    width: "100%",
   },
   label: {
     fontSize: 14,
-    color: '#666',
+    color: "#666",
     marginBottom: 8,
-    textAlign: 'center',
+    textAlign: "center",
   },
   usernameDisplay: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
     gap: 8,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: "#ddd",
     borderRadius: 8,
   },
   usernameText: {
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   usernameInput: {
     fontSize: 18,
-    fontWeight: 'bold',
-    textAlign: 'center',
+    fontWeight: "bold",
+    textAlign: "center",
     padding: 12,
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: "#ddd",
     borderRadius: 8,
     marginBottom: 12,
   },
   editButtons: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
   },
   menuSection: {
     marginTop: 16,
   },
   menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: "#eee",
   },
   menuText: {
     flex: 1,

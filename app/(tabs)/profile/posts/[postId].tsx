@@ -13,7 +13,7 @@ import {
 import { useLocalSearchParams } from "expo-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
-import api from "@/lib/api";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
 interface Comment {
@@ -155,7 +155,7 @@ export default function PostDetailScreen() {
             </TouchableOpacity>
 
             <View style={styles.actionButton}>
-              <Ionicons name="chatbubble-outline" size={24} color="#666" />
+              <Ionicons name="chatbubbles-outline" size={24} color="#666" />
               <Text style={styles.actionText}>{post._count.comments}</Text>
             </View>
           </View>

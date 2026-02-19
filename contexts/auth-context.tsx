@@ -24,7 +24,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const hasStoredToken = await hasToken();
       
       if (hasStoredToken) {
-        // 토큰이 있으면 사용자 정보 가져오기
         console.log('→ Fetching user info with existing token...');
         try {
           const userData = await getMe();
@@ -32,12 +31,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           console.log('✓ User info loaded:', userData.username);
           return;
         } catch (error) {
-          // 토큰이 만료되었거나 유효하지 않으면 새로 로그인
           console.log('✗ Token invalid, creating new session...');
         }
       }
       
-      // 토큰이 없거나 유효하지 않으면 자동 로그인
       console.log('→ Auto login...');
       const response = await autoLogin();
       setUser(response.user);

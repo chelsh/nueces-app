@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 import {
   View,
   Text,
@@ -6,20 +6,21 @@ import {
   StyleSheet,
   ActivityIndicator,
   TouchableOpacity,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
-import api from '@/lib/api';
-import { EmptyState } from '@/components/empty-state';
+} from "react-native";
+import { useRouter } from "expo-router";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { Ionicons } from "@expo/vector-icons";
+import { api } from "@/lib/api";
+import { EmptyState } from "@/components/empty-state";
+import { useAuth } from "@/contexts/auth-context";
 
 interface ChatRoom {
   id: number;
-  users: Array<{
+  users: {
     id: number;
     username: string;
-  }>;
-  chatMessages: Array<{
+  }[];
+  chatMessages: {
     id: number;
     content: string;
     user: {
@@ -27,12 +28,12 @@ interface ChatRoom {
       username: string;
     };
     createdAt: string;
-  }>;
+  }[];
   updatedAt: string;
 }
 
 const fetchChatRooms = async ({ pageParam }: { pageParam?: number }) => {
-  const { data } = await api.get<ChatRoom[]>('/chats', {
+  const { data } = await api.get<ChatRoom[]>("/chats", {
     params: { lastId: pageParam },
   });
   return data;
@@ -40,21 +41,17 @@ const fetchChatRooms = async ({ pageParam }: { pageParam?: number }) => {
 
 export default function ChatListScreen() {
   const router = useRouter();
-  const {
-    data,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isLoading,
-  } = useInfiniteQuery({
-    queryKey: ['chatRooms'],
-    queryFn: fetchChatRooms,
-    getNextPageParam: (lastPage) => {
-      if (lastPage.length === 0) return undefined;
-      return lastPage[lastPage.length - 1]?.id;
-    },
-    initialPageParam: undefined,
-  });
+  const { user } = useAuth();
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
+    useInfiniteQuery({
+      queryKey: ["chatRooms"],
+      queryFn: fetchChatRooms,
+      getNextPageParam: (lastPage) => {
+        if (lastPage.length === 0) return undefined;
+        return lastPage[lastPage.length - 1]?.id;
+      },
+      initialPageParam: undefined,
+    });
 
   const chatRooms = data?.pages.flat() ?? [];
 
@@ -82,19 +79,24 @@ export default function ChatListScreen() {
         data={chatRooms}
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => {
-          const otherUser = item.users[0]; // 상대방 (1:1 채팅 가정)
+          const otherUser = item.users.find((u) => u.id !== user?.id);
           const lastMessage = item.chatMessages[0];
 
           return (
             <TouchableOpacity
               style={styles.chatItem}
-              onPress={() => router.push(`/(tabs)/chat/${item.id}`)}
+              onPress={() =>
+                router.push({
+                  pathname: `/(tabs)/chat/${item.id}` as any,
+                  params: { otherUsername: otherUser?.username || "" },
+                })
+              }
             >
               <View style={styles.avatarContainer}>
                 <Ionicons name="person-circle-outline" size={50} color="#666" />
               </View>
               <View style={styles.chatInfo}>
-                <Text style={styles.username}>@{otherUser.username}</Text>
+                <Text style={styles.username}>@{otherUser?.username}</Text>
                 {lastMessage ? (
                   <Text style={styles.lastMessage} numberOfLines={1}>
                     {lastMessage.content}
@@ -114,7 +116,9 @@ export default function ChatListScreen() {
         }}
         onEndReachedThreshold={0.5}
         ListFooterComponent={
-          isFetchingNextPage ? <ActivityIndicator style={styles.loader} /> : null
+          isFetchingNextPage ? (
+            <ActivityIndicator style={styles.loader} />
+          ) : null
         }
       />
     </View>
@@ -124,19 +128,19 @@ export default function ChatListScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
   },
   centerContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   chatItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: "#eee",
   },
   avatarContainer: {
     marginRight: 12,
@@ -146,17 +150,17 @@ const styles = StyleSheet.create({
   },
   username: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: 4,
   },
   lastMessage: {
     fontSize: 14,
-    color: '#666',
+    color: "#666",
   },
   noMessage: {
     fontSize: 14,
-    color: '#999',
-    fontStyle: 'italic',
+    color: "#999",
+    fontStyle: "italic",
   },
   loader: {
     padding: 16,
