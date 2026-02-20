@@ -14,6 +14,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/auth-context";
+import { useTheme } from "@/contexts/theme-context";
 import { Button } from "@/components/ui/button";
 
 interface Message {
@@ -67,6 +68,7 @@ export default function ChatRoomScreen() {
   }>();
   const navigation = useNavigation();
   const { user } = useAuth();
+  const { colors } = useTheme();
   const [message, setMessage] = useState("");
   const flatListRef = useRef<FlatList>(null);
   const queryClient = useQueryClient();
@@ -141,8 +143,8 @@ export default function ChatRoomScreen() {
 
   if (isLoading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" />
+      <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -151,7 +153,7 @@ export default function ChatRoomScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={100}
     >
@@ -172,33 +174,35 @@ export default function ChatRoomScreen() {
               ]}
             >
               {!isMyMessage && (
-                <Text style={styles.messageUsername}>
+                <Text style={[styles.messageUsername, { color: colors.textTertiary }]}>
                   @{item.user.username}
                 </Text>
               )}
               <View style={styles.messageContainer}>
                 {isMyMessage && (
-                  <Text style={styles.messageTime}>
+                  <Text style={[styles.messageTime, { color: colors.textTertiary }]}>
                     {formatTime(item.createdAt)}
                   </Text>
                 )}
                 <View
                   style={[
                     styles.messageBubble,
-                    isMyMessage ? styles.myBubble : styles.otherBubble,
+                    isMyMessage 
+                      ? { backgroundColor: colors.primary }
+                      : { backgroundColor: colors.card },
                   ]}
                 >
                   <Text
                     style={[
                       styles.messageText,
-                      isMyMessage ? styles.myText : styles.otherText,
+                      { color: isMyMessage ? "#fff" : colors.text },
                     ]}
                   >
                     {item.content}
                   </Text>
                 </View>
                 {!isMyMessage && (
-                  <Text style={styles.messageTime}>
+                  <Text style={[styles.messageTime, { color: colors.textTertiary }]}>
                     {formatTime(item.createdAt)}
                   </Text>
                 )}
@@ -208,19 +212,27 @@ export default function ChatRoomScreen() {
         }}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="chatbubbles-outline" size={48} color="#ccc" />
-            <Text style={styles.emptyText}>No messages yet</Text>
-            <Text style={styles.emptySubtext}>
+            <Ionicons name="chatbubbles-outline" size={48} color={colors.border} />
+            <Text style={[styles.emptyText, { color: colors.text }]}>No messages yet</Text>
+            <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
               Start chatting with @{otherUser?.username}
             </Text>
           </View>
         }
       />
 
-      <View style={styles.inputContainer}>
+      <View style={[styles.inputContainer, { 
+        backgroundColor: colors.surface, 
+        borderTopColor: colors.border 
+      }]}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, {
+            borderColor: colors.inputBorder,
+            backgroundColor: colors.input,
+            color: colors.text,
+          }]}
           placeholder="Type a message..."
+          placeholderTextColor={colors.placeholder}
           value={message}
           onChangeText={setMessage}
           multiline
@@ -241,7 +253,6 @@ export default function ChatRoomScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f5f5f5",
   },
   centerContainer: {
     flex: 1,
@@ -266,7 +277,6 @@ const styles = StyleSheet.create({
   },
   messageUsername: {
     fontSize: 12,
-    color: "#666",
     marginBottom: 4,
     marginLeft: 8,
   },
@@ -279,45 +289,28 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 16,
   },
-  myBubble: {
-    backgroundColor: "#007AFF",
-  },
-  otherBubble: {
-    backgroundColor: "#fff",
-  },
   messageText: {
     fontSize: 16,
     lineHeight: 20,
   },
-  myText: {
-    color: "#fff",
-  },
-  otherText: {
-    color: "#000",
-  },
   messageTime: {
     fontSize: 11,
-    color: "#999",
     marginBottom: 2,
   },
   inputContainer: {
     flexDirection: "row",
     padding: 12,
-    backgroundColor: "#fff",
     borderTopWidth: 1,
-    borderTopColor: "#eee",
     gap: 8,
     alignItems: "flex-end",
   },
   input: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#ddd",
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 8,
     maxHeight: 100,
-    backgroundColor: "#f9f9f9",
   },
   emptyContainer: {
     flex: 1,
@@ -328,12 +321,10 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 18,
     fontWeight: "600",
-    color: "#666",
     marginTop: 16,
   },
   emptySubtext: {
     fontSize: 14,
-    color: "#999",
     marginTop: 8,
   },
 });

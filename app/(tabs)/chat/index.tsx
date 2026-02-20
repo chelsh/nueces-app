@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/lib/api";
 import { EmptyState } from "@/components/empty-state";
 import { useAuth } from "@/contexts/auth-context";
+import { useTheme } from "@/contexts/theme-context";
 
 interface ChatRoom {
   id: number;
@@ -42,6 +43,7 @@ const fetchChatRooms = async ({ pageParam }: { pageParam?: number }) => {
 export default function ChatListScreen() {
   const router = useRouter();
   const { user } = useAuth();
+  const { colors } = useTheme();
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
     useInfiniteQuery({
       queryKey: ["chatRooms"],
@@ -57,8 +59,8 @@ export default function ChatListScreen() {
 
   if (isLoading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" />
+      <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -74,7 +76,7 @@ export default function ChatListScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={chatRooms}
         keyExtractor={(item) => item.id.toString()}
@@ -84,7 +86,7 @@ export default function ChatListScreen() {
 
           return (
             <TouchableOpacity
-              style={styles.chatItem}
+              style={[styles.chatItem, { borderBottomColor: colors.border }]}
               onPress={() =>
                 router.push({
                   pathname: `/(tabs)/chat/${item.id}` as any,
@@ -93,19 +95,23 @@ export default function ChatListScreen() {
               }
             >
               <View style={styles.avatarContainer}>
-                <Ionicons name="person-circle-outline" size={50} color="#666" />
+                <Ionicons name="person-circle-outline" size={50} color={colors.textTertiary} />
               </View>
               <View style={styles.chatInfo}>
-                <Text style={styles.username}>@{otherUser?.username}</Text>
+                <Text style={[styles.username, { color: colors.text }]}>
+                  @{otherUser?.username}
+                </Text>
                 {lastMessage ? (
-                  <Text style={styles.lastMessage} numberOfLines={1}>
+                  <Text style={[styles.lastMessage, { color: colors.textTertiary }]} numberOfLines={1}>
                     {lastMessage.content}
                   </Text>
                 ) : (
-                  <Text style={styles.noMessage}>No messages yet</Text>
+                  <Text style={[styles.noMessage, { color: colors.placeholder }]}>
+                    No messages yet
+                  </Text>
                 )}
               </View>
-              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+              <Ionicons name="chevron-forward" size={20} color={colors.border} />
             </TouchableOpacity>
           );
         }}
@@ -117,7 +123,7 @@ export default function ChatListScreen() {
         onEndReachedThreshold={0.5}
         ListFooterComponent={
           isFetchingNextPage ? (
-            <ActivityIndicator style={styles.loader} />
+            <ActivityIndicator style={styles.loader} color={colors.primary} />
           ) : null
         }
       />
@@ -128,7 +134,6 @@ export default function ChatListScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
   },
   centerContainer: {
     flex: 1,
@@ -140,7 +145,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
   },
   avatarContainer: {
     marginRight: 12,
@@ -155,11 +159,9 @@ const styles = StyleSheet.create({
   },
   lastMessage: {
     fontSize: 14,
-    color: "#666",
   },
   noMessage: {
     fontSize: 14,
-    color: "#999",
     fontStyle: "italic",
   },
   loader: {

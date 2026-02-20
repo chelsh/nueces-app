@@ -19,6 +19,7 @@ import { Menu } from "react-native-paper";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
+import { useTheme } from "@/contexts/theme-context";
 
 interface Comment {
   id: number;
@@ -72,30 +73,46 @@ function formatTime(dateString: string): string {
   return date.toLocaleDateString();
 }
 
-function CommentItem({ comment }: { comment: Comment }) {
+interface CommentItemProps {
+  comment: Comment;
+}
+
+function CommentItem({ comment }: CommentItemProps) {
+  const { colors } = useTheme();
+
   return (
-    <View style={styles.commentContainer}>
+    <View style={[styles.commentContainer, { backgroundColor: colors.card }]}>
       <View style={styles.commentHeader}>
         <View style={styles.commentUserInfo}>
-          <Ionicons name="person-circle-outline" size={20} color="#666" />
-          <Text style={styles.commentUsername}>@{comment.user.username}</Text>
+          <Ionicons name="person-circle-outline" size={20} color={colors.textTertiary} />
+          <Text style={[styles.commentUsername, { color: colors.textTertiary }]}>
+            @{comment.user.username}
+          </Text>
         </View>
-        <Text style={styles.commentTime}>{formatTime(comment.createdAt)}</Text>
+        <Text style={[styles.commentTime, { color: colors.placeholder }]}>
+          {formatTime(comment.createdAt)}
+        </Text>
       </View>
-      <Text style={styles.commentContent}>{comment.content}</Text>
+      <Text style={[styles.commentContent, { color: colors.textSecondary }]}>
+        {comment.content}
+      </Text>
 
       {comment.childrenComments.map((reply) => (
-        <View key={reply.id} style={styles.replyContainer}>
+        <View key={reply.id} style={[styles.replyContainer, { borderLeftColor: colors.inputBorder }]}>
           <View style={styles.commentHeader}>
             <View style={styles.commentUserInfo}>
-              <Ionicons name="person-circle-outline" size={18} color="#666" />
-              <Text style={styles.commentUsername}>@{reply.user.username}</Text>
+              <Ionicons name="person-circle-outline" size={18} color={colors.textTertiary} />
+              <Text style={[styles.commentUsername, { color: colors.textTertiary }]}>
+                @{reply.user.username}
+              </Text>
             </View>
-            <Text style={styles.commentTime}>
+            <Text style={[styles.commentTime, { color: colors.placeholder }]}>
               {formatTime(reply.createdAt)}
             </Text>
           </View>
-          <Text style={styles.commentContent}>{reply.content}</Text>
+          <Text style={[styles.commentContent, { color: colors.textSecondary }]}>
+            {reply.content}
+          </Text>
         </View>
       ))}
     </View>
@@ -110,6 +127,7 @@ export function PostDetailContent({ postId }: PostDetailContentProps) {
   const router = useRouter();
   const navigation = useNavigation();
   const { user } = useAuth();
+  const { colors } = useTheme();
   const [comment, setComment] = useState("");
   const [menuVisible, setMenuVisible] = useState(false);
   const queryClient = useQueryClient();
@@ -208,14 +226,14 @@ export function PostDetailContent({ postId }: PostDetailContentProps) {
                 <Ionicons
                   name="ellipsis-horizontal"
                   size={24}
-                  color="#007AFF"
-                  style={{ marginRight: 16 }}
+                  color={colors.primary}
+                  style={{ marginRight: 4 }}
                 />
               </TouchableOpacity>
             }
             anchorPosition="bottom"
             contentStyle={{
-              backgroundColor: "#fff",
+              backgroundColor: colors.surface,
               borderRadius: 13,
               minWidth: 150,
             }}
@@ -240,27 +258,27 @@ export function PostDetailContent({ postId }: PostDetailContentProps) {
                 );
               }}
               title="Delete Post"
-              titleStyle={{ fontSize: 15 }}
+              titleStyle={{ fontSize: 15, color: colors.textSecondary }}
               style={{ minHeight: 40, height: 40 }}
             />
           </Menu>
         ),
       });
     }
-  }, [navigation, post, user, menuVisible, deletePostMutation]);
+  }, [navigation, post, user, deletePostMutation, colors]);
 
   if (isLoading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" />
+      <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   if (!post) {
     return (
-      <View style={styles.centerContainer}>
-        <Text>Post not found</Text>
+      <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+        <Text style={{ color: colors.textSecondary }}>Post not found</Text>
       </View>
     );
   }
@@ -285,16 +303,18 @@ export function PostDetailContent({ postId }: PostDetailContentProps) {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={100}
     >
       <ScrollView style={styles.scrollView}>
-        <View style={styles.postContainer}>
+        <View style={[styles.postContainer, { borderBottomColor: colors.borderLight }]}>
           <View style={styles.header}>
             <View style={styles.userInfo}>
-              <Ionicons name="person-circle-outline" size={24} color="#666" />
-              <Text style={styles.username}>@{post.user.username}</Text>
+              <Ionicons name="person-circle-outline" size={24} color={colors.textTertiary} />
+              <Text style={[styles.username, { color: colors.textTertiary }]}>
+                @{post.user.username}
+              </Text>
               {user && user.id !== post.user.id && (
                 <TouchableOpacity
                   onPress={handleStartChat}
@@ -302,42 +322,48 @@ export function PostDetailContent({ postId }: PostDetailContentProps) {
                   style={styles.chatButton}
                 >
                   {createChatMutation.isPending ? (
-                    <ActivityIndicator size="small" color="#007AFF" />
+                    <ActivityIndicator size="small" color={colors.primary} />
                   ) : (
                     <Ionicons
                       name="chatbubbles-outline"
                       size={18}
-                      color="#007AFF"
+                      color={colors.primary}
                     />
                   )}
                 </TouchableOpacity>
               )}
             </View>
-            <Text style={styles.postTime}>{formatTime(post.createdAt)}</Text>
+            <Text style={[styles.postTime, { color: colors.placeholder }]}>
+              {formatTime(post.createdAt)}
+            </Text>
           </View>
 
-          <Text style={styles.title}>{post.title}</Text>
-          <Text style={styles.content}>{post.content}</Text>
+          <Text style={[styles.title, { color: colors.text }]}>{post.title}</Text>
+          <Text style={[styles.content, { color: colors.textSecondary }]}>{post.content}</Text>
 
-          <View style={styles.actions}>
+          <View style={[styles.actions, { borderTopColor: colors.border }]}>
             <TouchableOpacity style={styles.actionButton} onPress={handleLike}>
               <Ionicons
                 name={post.isLiked ? "heart" : "heart-outline"}
                 size={24}
-                color={post.isLiked ? "#ff4757" : "#666"}
+                color={post.isLiked ? colors.danger : colors.textTertiary}
               />
-              <Text style={styles.actionText}>{post._count.likes}</Text>
+              <Text style={[styles.actionText, { color: colors.textTertiary }]}>
+                {post._count.likes}
+              </Text>
             </TouchableOpacity>
 
             <View style={styles.actionButton}>
-              <Ionicons name="chatbubble-outline" size={24} color="#666" />
-              <Text style={styles.actionText}>{post._count.comments}</Text>
+              <Ionicons name="chatbubble-outline" size={24} color={colors.textTertiary} />
+              <Text style={[styles.actionText, { color: colors.textTertiary }]}>
+                {post._count.comments}
+              </Text>
             </View>
           </View>
         </View>
 
         <View style={styles.commentsSection}>
-          <Text style={styles.commentsTitle}>
+          <Text style={[styles.commentsTitle, { color: colors.text }]}>
             Comments ({post.comments.length})
           </Text>
           {post.comments.map((comment) => (
@@ -346,10 +372,18 @@ export function PostDetailContent({ postId }: PostDetailContentProps) {
         </View>
       </ScrollView>
 
-      <View style={styles.inputContainer}>
+      <View style={[styles.inputContainer, { borderTopColor: colors.border }]}>
         <TextInput
-          style={styles.input}
+          style={[
+            styles.input,
+            {
+              borderColor: colors.inputBorder,
+              backgroundColor: colors.input,
+              color: colors.text,
+            },
+          ]}
           placeholder="Write a comment..."
+          placeholderTextColor={colors.placeholder}
           value={comment}
           onChangeText={setComment}
           multiline
@@ -369,7 +403,6 @@ export function PostDetailContent({ postId }: PostDetailContentProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
   },
   centerContainer: {
     flex: 1,
@@ -382,7 +415,6 @@ const styles = StyleSheet.create({
   postContainer: {
     padding: 16,
     borderBottomWidth: 8,
-    borderBottomColor: "#f5f5f5",
   },
   header: {
     flexDirection: "row",
@@ -398,7 +430,6 @@ const styles = StyleSheet.create({
   username: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#666",
   },
   chatButton: {
     padding: 4,
@@ -406,18 +437,15 @@ const styles = StyleSheet.create({
   },
   postTime: {
     fontSize: 14,
-    color: "#999",
   },
   title: {
     fontSize: 24,
     fontWeight: "bold",
     marginBottom: 12,
-    color: "#000",
   },
   content: {
     fontSize: 16,
     lineHeight: 24,
-    color: "#333",
     marginBottom: 16,
   },
   actions: {
@@ -425,7 +453,6 @@ const styles = StyleSheet.create({
     gap: 24,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#eee",
   },
   actionButton: {
     flexDirection: "row",
@@ -434,7 +461,6 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: 16,
-    color: "#666",
   },
   commentsSection: {
     padding: 16,
@@ -447,7 +473,6 @@ const styles = StyleSheet.create({
   commentContainer: {
     marginBottom: 16,
     padding: 12,
-    backgroundColor: "#f9f9f9",
     borderRadius: 8,
   },
   commentHeader: {
@@ -464,36 +489,30 @@ const styles = StyleSheet.create({
   commentUsername: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#666",
   },
   commentTime: {
     fontSize: 12,
-    color: "#999",
   },
   commentContent: {
     fontSize: 14,
     lineHeight: 20,
-    color: "#333",
   },
   replyContainer: {
     marginLeft: 20,
     marginTop: 12,
     paddingLeft: 12,
     borderLeftWidth: 2,
-    borderLeftColor: "#ddd",
   },
   inputContainer: {
     flexDirection: "row",
     padding: 12,
     borderTopWidth: 1,
-    borderTopColor: "#eee",
     gap: 8,
     alignItems: "flex-end",
   },
   input: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#ddd",
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 8,

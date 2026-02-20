@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -8,40 +8,48 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import api from '@/lib/api';
-import { Button } from '@/components/ui/button';
+} from "react-native";
+import { useRouter } from "expo-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { useTheme } from "@/contexts/theme-context";
 
 export default function CreatePostScreen() {
   const router = useRouter();
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
+  const { colors } = useTheme();
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
   const queryClient = useQueryClient();
 
   const createPostMutation = useMutation({
     mutationFn: async () => {
-      await api.post('/posts', { title: title.trim(), content: content.trim() });
+      await api.post("/posts", {
+        title: title.trim(),
+        content: content.trim(),
+      });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['posts'] });
-      Alert.alert('Success', 'Post created successfully', [
-        { text: 'OK', onPress: () => router.back() },
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      Alert.alert("Success", "Post created successfully", [
+        { text: "OK", onPress: () => router.back() },
       ]);
     },
     onError: (error: any) => {
-      Alert.alert('Error', error.response?.data?.message || 'Failed to create post');
+      Alert.alert(
+        "Error",
+        error.response?.data?.message || "Failed to create post",
+      );
     },
   });
 
   const handleSubmit = () => {
     if (!title.trim()) {
-      Alert.alert('Error', 'Please enter a title');
+      Alert.alert("Error", "Please enter a title");
       return;
     }
     if (!content.trim()) {
-      Alert.alert('Error', 'Please enter content');
+      Alert.alert("Error", "Please enter content");
       return;
     }
 
@@ -50,24 +58,43 @@ export default function CreatePostScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={[styles.container, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+      >
         <View style={styles.form}>
-          <Text style={styles.label}>Title</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Title</Text>
           <TextInput
-            style={styles.titleInput}
+            style={[
+              styles.titleInput,
+              {
+                borderColor: colors.inputBorder,
+                backgroundColor: colors.input,
+                color: colors.text,
+              },
+            ]}
             placeholder="Enter post title..."
+            placeholderTextColor={colors.placeholder}
             value={title}
             onChangeText={setTitle}
             maxLength={100}
           />
 
-          <Text style={styles.label}>Content</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Content</Text>
           <TextInput
-            style={styles.contentInput}
+            style={[
+              styles.contentInput,
+              {
+                borderColor: colors.inputBorder,
+                backgroundColor: colors.input,
+                color: colors.text,
+              },
+            ]}
             placeholder="What's on your mind?"
+            placeholderTextColor={colors.placeholder}
             value={content}
             onChangeText={setContent}
             multiline
@@ -99,7 +126,6 @@ export default function CreatePostScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
   },
   scrollView: {
     flex: 1,
@@ -113,13 +139,11 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: 8,
-    color: '#333',
   },
   titleInput: {
     borderWidth: 1,
-    borderColor: '#ddd',
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
@@ -127,7 +151,6 @@ const styles = StyleSheet.create({
   },
   contentInput: {
     borderWidth: 1,
-    borderColor: '#ddd',
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
@@ -135,8 +158,9 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   buttonContainer: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
-    marginTop: 'auto',
+    marginTop: "auto",
+    paddingBottom: 16,
   },
 });

@@ -10,6 +10,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { PostCard } from "@/components/post-card";
 import { EmptyState } from "@/components/empty-state";
+import { useTheme } from "@/contexts/theme-context";
 
 interface Post {
   id: number;
@@ -33,6 +34,7 @@ const fetchPosts = async ({ pageParam }: { pageParam?: number }) => {
 };
 
 export default function FeedScreen() {
+  const { colors } = useTheme();
   const {
     data,
     fetchNextPage,
@@ -55,8 +57,8 @@ export default function FeedScreen() {
 
   if (isLoading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" />
+      <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -72,7 +74,7 @@ export default function FeedScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={posts}
         keyExtractor={(item) => item.id.toString()}
@@ -97,11 +99,12 @@ export default function FeedScreen() {
           <RefreshControl
             refreshing={isRefetching}
             onRefresh={() => refetch()}
+            tintColor={colors.primary}
           />
         }
         ListFooterComponent={
           isFetchingNextPage ? (
-            <ActivityIndicator style={styles.loader} />
+            <ActivityIndicator style={styles.loader} color={colors.primary} />
           ) : null
         }
       />
@@ -112,7 +115,6 @@ export default function FeedScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
   },
   centerContainer: {
     flex: 1,

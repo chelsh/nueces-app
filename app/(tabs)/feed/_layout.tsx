@@ -1,24 +1,40 @@
-import { Stack, useRouter } from 'expo-router';
-import { TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Stack, useRouter } from "expo-router";
+import { TouchableOpacity } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "@/contexts/theme-context";
 
 export default function FeedLayout() {
   const router = useRouter();
+  const { colors } = useTheme();
 
   return (
-    <Stack>
+    <Stack
+      screenOptions={{
+        headerBackTitle: "",
+      }}
+    >
       <Stack.Screen
         name="index"
         options={{
-          title: 'Feed',
+          title: "Feed",
           headerRight: () => (
-            <TouchableOpacity onPress={() => router.push('/createPost')}>
-              <Ionicons name="add-circle-outline" size={28} color="#007AFF" />
+            <TouchableOpacity onPress={() => router.push("/createPost")}>
+              <Ionicons name="add-circle-outline" size={28} color={colors.primary} />
             </TouchableOpacity>
           ),
         }}
       />
-      <Stack.Screen name="[postId]" options={{ title: 'Post Details' }} />
+      <Stack.Screen
+        name="[postId]"
+        options={{
+          title: "Post Details",
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color={colors.primary} />
+            </TouchableOpacity>
+          ),
+        }}
+      />
     </Stack>
   );
 }

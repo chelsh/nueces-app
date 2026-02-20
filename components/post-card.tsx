@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '@/contexts/theme-context';
 
 interface PostCardProps {
   id: number;
@@ -25,6 +26,7 @@ export function PostCard({
   onPress,
 }: PostCardProps) {
   const router = useRouter();
+  const { colors } = useTheme();
 
   const handlePress = () => {
     if (onPress) {
@@ -35,28 +37,31 @@ export function PostCard({
   };
 
   return (
-    <TouchableOpacity style={styles.container} onPress={handlePress}>
+    <TouchableOpacity
+      style={[styles.container, { backgroundColor: colors.background, borderBottomColor: colors.border }]}
+      onPress={handlePress}
+    >
       <View style={styles.header}>
         <View style={styles.userInfo}>
-          <Ionicons name="person-circle-outline" size={20} color="#666" />
-          <Text style={styles.username}>@{username}</Text>
+          <Ionicons name="person-circle-outline" size={20} color={colors.textTertiary} />
+          <Text style={[styles.username, { color: colors.textTertiary }]}>@{username}</Text>
         </View>
-        <Text style={styles.time}>{formatTime(createdAt)}</Text>
+        <Text style={[styles.time, { color: colors.placeholder }]}>{formatTime(createdAt)}</Text>
       </View>
 
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.content} numberOfLines={3}>
+      <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+      <Text style={[styles.content, { color: colors.textSecondary }]} numberOfLines={3}>
         {content}
       </Text>
 
       <View style={styles.footer}>
         <View style={styles.stat}>
-          <Ionicons name="heart-outline" size={18} color="#666" />
-          <Text style={styles.statText}>{likesCount}</Text>
+          <Ionicons name="heart-outline" size={18} color={colors.textTertiary} />
+          <Text style={[styles.statText, { color: colors.textTertiary }]}>{likesCount}</Text>
         </View>
         <View style={styles.stat}>
-          <Ionicons name="chatbubble-outline" size={18} color="#666" />
-          <Text style={styles.statText}>{commentsCount}</Text>
+          <Ionicons name="chatbubble-outline" size={18} color={colors.textTertiary} />
+          <Text style={[styles.statText, { color: colors.textTertiary }]}>{commentsCount}</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -83,8 +88,6 @@ const styles = StyleSheet.create({
   container: {
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-    backgroundColor: '#fff',
   },
   header: {
     flexDirection: 'row',
@@ -99,22 +102,18 @@ const styles = StyleSheet.create({
   },
   username: {
     fontSize: 14,
-    color: '#666',
     fontWeight: '500',
   },
   time: {
     fontSize: 12,
-    color: '#999',
   },
   title: {
     fontSize: 18,
     fontWeight: 'bold',
     marginBottom: 8,
-    color: '#000',
   },
   content: {
     fontSize: 14,
-    color: '#333',
     lineHeight: 20,
     marginBottom: 12,
   },
@@ -129,6 +128,5 @@ const styles = StyleSheet.create({
   },
   statText: {
     fontSize: 14,
-    color: '#666',
   },
 });

@@ -7,6 +7,7 @@ import {
   ViewStyle,
   TextStyle,
 } from 'react-native';
+import { useTheme } from '@/contexts/theme-context';
 
 interface ButtonProps {
   title: string;
@@ -29,11 +30,43 @@ export function Button({
   style,
   textStyle,
 }: ButtonProps) {
+  const { colors } = useTheme();
+
+  const getButtonStyle = () => {
+    switch (variant) {
+      case 'primary':
+        return { backgroundColor: colors.primary };
+      case 'secondary':
+        return { backgroundColor: colors.card };
+      case 'outline':
+        return { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.primary };
+      default:
+        return {};
+    }
+  };
+
+  const getTextColor = () => {
+    switch (variant) {
+      case 'primary':
+        return '#fff';
+      case 'secondary':
+        return colors.textSecondary;
+      case 'outline':
+        return colors.primary;
+      default:
+        return colors.text;
+    }
+  };
+
+  const getLoaderColor = () => {
+    return variant === 'primary' ? '#fff' : colors.primary;
+  };
+
   return (
     <TouchableOpacity
       style={[
         styles.button,
-        styles[variant],
+        getButtonStyle(),
         styles[size],
         (disabled || loading) && styles.disabled,
         style,
@@ -43,12 +76,12 @@ export function Button({
       activeOpacity={0.7}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? '#fff' : '#007AFF'} />
+        <ActivityIndicator color={getLoaderColor()} />
       ) : (
         <Text
           style={[
             styles.text,
-            styles[`${variant}Text`],
+            { color: getTextColor() },
             styles[`${size}Text`],
             textStyle,
           ]}
@@ -66,19 +99,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 8,
   },
-  // Variants
-  primary: {
-    backgroundColor: '#007AFF',
-  },
-  secondary: {
-    backgroundColor: '#f0f0f0',
-  },
-  outline: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: '#007AFF',
-  },
-  // Sizes
   small: {
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -91,22 +111,11 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     paddingHorizontal: 24,
   },
-  // Disabled
   disabled: {
     opacity: 0.5,
   },
-  // Text styles
   text: {
     fontWeight: '600',
-  },
-  primaryText: {
-    color: '#fff',
-  },
-  secondaryText: {
-    color: '#333',
-  },
-  outlineText: {
-    color: '#007AFF',
   },
   smallText: {
     fontSize: 14,

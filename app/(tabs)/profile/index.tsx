@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useLayoutEffect } from "react";
 import {
   View,
   Text,
@@ -11,13 +11,17 @@ import {
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigation } from "@react-navigation/native";
 import { useAuth } from "@/contexts/auth-context";
+import { useTheme } from "@/contexts/theme-context";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { user, isLoading: authLoading } = useAuth();
+  const { colors } = useTheme();
   const [isEditing, setIsEditing] = useState(false);
   const [username, setUsername] = useState("");
   const queryClient = useQueryClient();
@@ -59,29 +63,49 @@ export default function ProfileScreen() {
     setUsername("");
   };
 
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <TouchableOpacity onPress={() => router.push("/(tabs)/profile/setting")}>
+          <Ionicons
+            name="settings-outline"
+            size={24}
+            color={colors.primary}
+            style={{ marginRight: 4 }}
+          />
+        </TouchableOpacity>
+      ),
+    });
+  }, [navigation, router, colors]);
+
   if (authLoading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" />
+      <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.userSection}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.userSection, { borderBottomColor: colors.border }]}>
         <View style={styles.avatarContainer}>
-          <Ionicons name="person-circle-outline" size={80} color="#666" />
+          <Ionicons name="person-circle-outline" size={80} color={colors.textTertiary} />
         </View>
         <View style={styles.usernameContainer}>
-          <Text style={styles.label}>Username</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Username</Text>
           {isEditing ? (
             <View>
               <TextInput
-                style={styles.usernameInput}
+                style={[styles.usernameInput, {
+                  borderColor: colors.inputBorder,
+                  backgroundColor: colors.input,
+                  color: colors.text,
+                }]}
                 value={username}
                 onChangeText={setUsername}
                 autoFocus
+                placeholderTextColor={colors.placeholder}
               />
               <View style={styles.editButtons}>
                 <Button
@@ -102,9 +126,11 @@ export default function ProfileScreen() {
             </View>
           ) : (
             <TouchableOpacity onPress={handleEditUsername}>
-              <View style={styles.usernameDisplay}>
-                <Text style={styles.usernameText}>{user?.username}</Text>
-                <Ionicons name="pencil" size={20} color="#007AFF" />
+              <View style={[styles.usernameDisplay, { borderColor: colors.inputBorder }]}>
+                <Text style={[styles.usernameText, { color: colors.text }]}>
+                  {user?.username}
+                </Text>
+                <Ionicons name="pencil" size={20} color={colors.primary} />
               </View>
             </TouchableOpacity>
           )}
@@ -113,30 +139,30 @@ export default function ProfileScreen() {
 
       <View style={styles.menuSection}>
         <TouchableOpacity
-          style={styles.menuItem}
+          style={[styles.menuItem, { borderBottomColor: colors.border }]}
           onPress={() => router.push("/(tabs)/profile/myPosts")}
         >
-          <Ionicons name="document-text-outline" size={24} color="#333" />
-          <Text style={styles.menuText}>My Posts</Text>
-          <Ionicons name="chevron-forward" size={24} color="#ccc" />
+          <Ionicons name="document-text-outline" size={24} color={colors.text} />
+          <Text style={[styles.menuText, { color: colors.text }]}>My Posts</Text>
+          <Ionicons name="chevron-forward" size={24} color={colors.border} />
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.menuItem}
+          style={[styles.menuItem, { borderBottomColor: colors.border }]}
           onPress={() => router.push("/(tabs)/profile/likedPosts")}
         >
-          <Ionicons name="heart-outline" size={24} color="#333" />
-          <Text style={styles.menuText}>Liked Posts</Text>
-          <Ionicons name="chevron-forward" size={24} color="#ccc" />
+          <Ionicons name="heart-outline" size={24} color={colors.text} />
+          <Text style={[styles.menuText, { color: colors.text }]}>Liked Posts</Text>
+          <Ionicons name="chevron-forward" size={24} color={colors.border} />
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.menuItem}
+          style={[styles.menuItem, { borderBottomColor: colors.border }]}
           onPress={() => router.push("/(tabs)/profile/commentedPosts")}
         >
-          <Ionicons name="chatbox-outline" size={24} color="#333" />
-          <Text style={styles.menuText}>Commented Posts</Text>
-          <Ionicons name="chevron-forward" size={24} color="#ccc" />
+          <Ionicons name="chatbox-outline" size={24} color={colors.text} />
+          <Text style={[styles.menuText, { color: colors.text }]}>Commented Posts</Text>
+          <Ionicons name="chevron-forward" size={24} color={colors.border} />
         </TouchableOpacity>
       </View>
     </View>
@@ -146,7 +172,6 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
   },
   centerContainer: {
     flex: 1,
@@ -156,7 +181,6 @@ const styles = StyleSheet.create({
   userSection: {
     padding: 24,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
     alignItems: "center",
   },
   avatarContainer: {
@@ -167,7 +191,6 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    color: "#666",
     marginBottom: 8,
     textAlign: "center",
   },
@@ -178,7 +201,6 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#ddd",
     borderRadius: 8,
   },
   usernameText: {
@@ -191,7 +213,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     padding: 12,
     borderWidth: 1,
-    borderColor: "#ddd",
     borderRadius: 8,
     marginBottom: 12,
   },
@@ -207,7 +228,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
   },
   menuText: {
     flex: 1,

@@ -1,13 +1,74 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from "expo-router";
+import { TouchableOpacity } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useTheme } from "@/contexts/theme-context";
 
 export default function ProfileLayout() {
+  const router = useRouter();
+  const { colors } = useTheme();
+
   return (
-    <Stack>
-      <Stack.Screen name="index" options={{ title: 'Profile' }} />
-      <Stack.Screen name="myPosts" options={{ title: 'My Posts' }} />
-      <Stack.Screen name="likedPosts" options={{ title: 'Liked Posts' }} />
-      <Stack.Screen name="commentedPosts" options={{ title: 'Commented Posts' }} />
-      <Stack.Screen name="[postId]" options={{ title: 'Post Details' }} />
+    <Stack
+      screenOptions={{
+        headerBackTitle: "",
+      }}
+    >
+      <Stack.Screen name="index" options={{ title: "Profile" }} />
+      <Stack.Screen
+        name="myPosts"
+        options={{
+          title: "My Posts",
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color={colors.primary} />
+            </TouchableOpacity>
+          ),
+        }}
+      />
+      <Stack.Screen
+        name="likedPosts"
+        options={{
+          title: "Liked Posts",
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color={colors.primary} />
+            </TouchableOpacity>
+          ),
+        }}
+      />
+      <Stack.Screen
+        name="commentedPosts"
+        options={{
+          title: "Commented Posts",
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color={colors.primary} />
+            </TouchableOpacity>
+          ),
+        }}
+      />
+      <Stack.Screen
+        name="[postId]"
+        options={{
+          title: "Post Details",
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color={colors.primary} />
+            </TouchableOpacity>
+          ),
+        }}
+      />
+      <Stack.Screen
+        name="setting"
+        options={{
+          title: "Settings",
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color={colors.primary} />
+            </TouchableOpacity>
+          ),
+        }}
+      />
     </Stack>
   );
 }
