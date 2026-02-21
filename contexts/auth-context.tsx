@@ -4,8 +4,10 @@ import { autoLogin, getMe, hasToken, logout as logoutFn, User } from '@/lib/auth
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
+  isAuthenticated: boolean;
   login: () => Promise<void>;
   logout: () => Promise<void>;
+  setUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -15,11 +17,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // 앱 시작시 자동 로그인 시도
-    checkAndLogin();
+    // 앱 시작시 토큰 체크
+    checkAuth();
   }, []);
 
-  const checkAndLogin = async () => {
+  const checkAuth = async () => {
     try {
       const hasStoredToken = await hasToken();
       
@@ -29,18 +31,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const userData = await getMe();
           setUser(userData);
           console.log('✓ User info loaded:', userData.username);
-          return;
         } catch (error) {
-          console.log('✗ Token invalid, creating new session...');
+          console.log('✗ Token invalid, need to login');
+          await logoutFn(); // 유효하지 않은 토큰 제거
         }
+      } else {
+        console.log('→ No token found, need to login');
       }
-      
-      console.log('→ Auto login...');
-      const response = await autoLogin();
-      setUser(response.user);
-      console.log('✓ Auto login successful:', response.user.username);
     } catch (error) {
-      console.error('✗ Auto login failed:', error);
+      console.error('✗ Auth check failed:', error);
     } finally {
       setIsLoading(false);
     }
@@ -53,6 +52,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(response.user);
     } catch (error) {
       console.error('Login failed:', error);
+      throw error;
     } finally {
       setIsLoading(false);
     }
@@ -64,7 +64,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      isLoading, 
+      isAuthenticated: !!user,
+      login, 
+      logout,
+      setUser,
+    }}>
       {children}
     </AuthContext.Provider>
   );

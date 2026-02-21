@@ -9,16 +9,14 @@ import { AuthProvider } from '@/contexts/auth-context';
 import { ThemeProvider, useTheme } from '@/contexts/theme-context';
 import { queryClient } from '@/lib/query-client';
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
-
 function RootLayoutContent() {
   const { isLightMode } = useTheme();
 
   return (
     <NavigationThemeProvider value={isLightMode ? DefaultTheme : DarkTheme}>
       <Stack>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="createPost" options={{ presentation: 'modal', title: 'Create Post' }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />

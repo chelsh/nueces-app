@@ -69,6 +69,24 @@ export default function ProfileLayout() {
           ),
         }}
       />
+      <Stack.Screen
+        name="verifyEmail"
+        options={{
+          title: "Verify Email",
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color={colors.primary} />
+            </TouchableOpacity>
+          ),
+        }}
+      />
+      <Stack.Screen
+        name="verificationSuccess"
+        options={{
+          title: "Success",
+          headerLeft: () => null,
+        }}
+      />
     </Stack>
   );
 }

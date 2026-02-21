@@ -5,6 +5,7 @@ export interface User {
   id: number;
   username: string;
   email?: string;
+  emailVerified?: boolean;
 }
 
 export interface AuthResponse {
@@ -42,4 +43,21 @@ export const hasToken = async (): Promise<boolean> => {
 export const logout = async (): Promise<void> => {
   await AsyncStorage.multiRemove(['accessToken', 'refreshToken']);
   console.log('✓ Token removed');
+};
+
+// 이메일로 인증 코드 전송 (계정 생성 또는 로그인용)
+export const sendEmailCode = async (email: string): Promise<void> => {
+  await api.post('/auth/send-email-code', { email });
+};
+
+// 이메일 + 코드 검증 후 로그인 (계정 없으면 생성)
+export const verifyAndLogin = async (email: string, code: string): Promise<AuthResponse> => {
+  const { data } = await api.post<AuthResponse>('/auth/verify-and-login', { email, code });
+  
+  await AsyncStorage.setItem('accessToken', data.accessToken);
+  await AsyncStorage.setItem('refreshToken', data.refreshToken);
+  
+  console.log('✓ Logged in with email:', email);
+  
+  return data;
 };

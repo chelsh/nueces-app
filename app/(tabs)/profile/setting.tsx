@@ -1,9 +1,35 @@
 import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity, Switch } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, Switch, Alert } from "react-native";
+import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/contexts/theme-context";
+import { useAuth } from "@/contexts/auth-context";
 
 export default function SettingScreen() {
+  const router = useRouter();
   const { isLightMode, toggleTheme, colors } = useTheme();
+  const { user, logout } = useAuth();
+
+  const handleLogout = () => {
+    const message = user?.emailVerified
+      ? "If you want to access this account again, please log in with the email linked to it. Do you want to log out?"
+      : "If you log out without verifying your email, you will not be able to access this account again. Do you want to log out?";
+
+    Alert.alert("Log Out", message, [
+      {
+        text: "cancel",
+        style: "cancel",
+      },
+      {
+        text: "Log Out",
+        style: "destructive",
+        onPress: async () => {
+          await logout();
+          router.replace("/login" as any);
+        },
+      },
+    ]);
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -13,11 +39,28 @@ export default function SettingScreen() {
         </Text>
         <TouchableOpacity
           style={[styles.menuItem, { backgroundColor: colors.card }]}
-          onPress={() => {}}
+          onPress={() => router.push("/(tabs)/profile/verifyEmail")}
+          disabled={user?.emailVerified}
         >
-          <Text style={[styles.menuText, { color: colors.textSecondary }]}>
-            Verify Email
+          <Text
+            style={[
+              styles.menuText,
+              {
+                color: user?.emailVerified
+                  ? colors.textTertiary
+                  : colors.textSecondary,
+              },
+            ]}
+          >
+            {user?.emailVerified ? "Email Verified" : "Verify Email"}
           </Text>
+          {user?.emailVerified && (
+            <Ionicons
+              name="checkmark-circle"
+              size={20}
+              color={colors.primary}
+            />
+          )}
         </TouchableOpacity>
       </View>
 
@@ -36,6 +79,18 @@ export default function SettingScreen() {
             thumbColor="#fff"
           />
         </View>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.textTertiary }]}>
+          Account Actions
+        </Text>
+        <TouchableOpacity
+          style={[styles.menuItem, { backgroundColor: colors.card }]}
+          onPress={handleLogout}
+        >
+          <Text style={[styles.menuText, { color: "#FF3B30" }]}>Log Out</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
