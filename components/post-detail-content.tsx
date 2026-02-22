@@ -265,7 +265,7 @@ export function PostDetailContent({ postId }: PostDetailContentProps) {
         ),
       });
     }
-  }, [navigation, post, user, deletePostMutation, colors]);
+  }, [navigation, post, user, deletePostMutation, colors, menuVisible]);
 
   if (isLoading) {
     return (
