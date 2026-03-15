@@ -66,9 +66,9 @@ export default function FeedScreen() {
   if (posts.length === 0) {
     return (
       <EmptyState
-        icon="newspaper-outline"
-        title="No posts yet"
-        subtitle="Be the first to create a post!"
+        icon="heart-outline"
+        title="No jellys yet"
+        subtitle="Be the first to make a jelly!"
       />
     );
   }

@@ -17,7 +17,7 @@ export default function ProfileLayout() {
       <Stack.Screen
         name="myPosts"
         options={{
-          title: "My Posts",
+          title: "My Jellys",
           headerLeft: () => (
             <TouchableOpacity onPress={() => router.back()}>
               <Ionicons name="chevron-back" size={24} color={colors.primary} />
@@ -28,7 +28,7 @@ export default function ProfileLayout() {
       <Stack.Screen
         name="likedPosts"
         options={{
-          title: "Liked Posts",
+          title: "Liked Jellys",
           headerLeft: () => (
             <TouchableOpacity onPress={() => router.back()}>
               <Ionicons name="chevron-back" size={24} color={colors.primary} />
@@ -39,7 +39,7 @@ export default function ProfileLayout() {
       <Stack.Screen
         name="commentedPosts"
         options={{
-          title: "Commented Posts",
+          title: "Commented Jellys",
           headerLeft: () => (
             <TouchableOpacity onPress={() => router.back()}>
               <Ionicons name="chevron-back" size={24} color={colors.primary} />
@@ -50,7 +50,7 @@ export default function ProfileLayout() {
       <Stack.Screen
         name="[postId]"
         options={{
-          title: "Post Details",
+          title: "Jelly Details",
           headerLeft: () => (
             <TouchableOpacity onPress={() => router.back()}>
               <Ionicons name="chevron-back" size={24} color={colors.primary} />

@@ -31,25 +31,25 @@ export default function CreatePostScreen() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["posts"] });
-      Alert.alert("Success", "Post created successfully", [
+      Alert.alert("Success", "Jelly created successfully", [
         { text: "OK", onPress: () => router.back() },
       ]);
     },
     onError: (error: any) => {
       Alert.alert(
         "Error",
-        error.response?.data?.message || "Failed to create post",
+        error.response?.data?.message || "Failed to make a jelly",
       );
     },
   });
 
   const handleSubmit = () => {
     if (!title.trim()) {
-      Alert.alert("Error", "Please enter a title");
+      Alert.alert("Error", "Please enter a title for your jelly");
       return;
     }
     if (!content.trim()) {
-      Alert.alert("Error", "Please enter content");
+      Alert.alert("Error", "Please enter content for your jelly message");
       return;
     }
 
@@ -76,7 +76,7 @@ export default function CreatePostScreen() {
                 color: colors.text,
               },
             ]}
-            placeholder="Enter post title..."
+            placeholder="Enter jelly title..."
             placeholderTextColor={colors.placeholder}
             value={title}
             onChangeText={setTitle}
@@ -110,7 +110,7 @@ export default function CreatePostScreen() {
               style={{ flex: 1 }}
             />
             <Button
-              title="Post"
+              title="Make Jelly"
               onPress={handleSubmit}
               loading={createPostMutation.isPending}
               disabled={!title.trim() || !content.trim()}

@@ -1,10 +1,11 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
-import { Ionicons } from '@expo/vector-icons';
-import { CommonActions } from '@react-navigation/native';
+import { Tabs } from "expo-router";
+import React from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { CommonActions } from "@react-navigation/native";
 
-import { HapticTab } from '@/components/haptic-tab';
-import { useTheme } from '@/contexts/theme-context';
+import { HapticTab } from "@/components/haptic-tab";
+import { useTheme } from "@/contexts/theme-context";
+import JellyIcon from "@/assets/icons/jellyIcon";
 
 export default function TabLayout() {
   const { colors } = useTheme();
@@ -15,13 +16,15 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.primary,
         headerShown: false,
         tabBarButton: HapticTab,
-      }}>
+      }}
+    >
       <Tabs.Screen
         name="feed"
         options={{
-          title: 'Feed',
+          title: "Jellys",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="newspaper-outline" size={size} color={color} />
+            // <Ionicons name="heart-outline" size={size} color={color} />
+            <JellyIcon color={color} size={size} />
           ),
         }}
         listeners={({ navigation }) => ({
@@ -30,8 +33,10 @@ export default function TabLayout() {
             navigation.dispatch(
               CommonActions.reset({
                 index: 0,
-                routes: [{ name: 'feed', state: { routes: [{ name: 'index' }] } }],
-              })
+                routes: [
+                  { name: "feed", state: { routes: [{ name: "index" }] } },
+                ],
+              }),
             );
           },
         })}
@@ -39,7 +44,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="chat"
         options={{
-          title: 'Chat',
+          title: "Chat",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="chatbubbles-outline" size={size} color={color} />
           ),
@@ -50,8 +55,10 @@ export default function TabLayout() {
             navigation.dispatch(
               CommonActions.reset({
                 index: 0,
-                routes: [{ name: 'chat', state: { routes: [{ name: 'index' }] } }],
-              })
+                routes: [
+                  { name: "chat", state: { routes: [{ name: "index" }] } },
+                ],
+              }),
             );
           },
         })}
@@ -59,7 +66,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
+          title: "Profile",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person-outline" size={size} color={color} />
           ),
@@ -70,8 +77,10 @@ export default function TabLayout() {
             navigation.dispatch(
               CommonActions.reset({
                 index: 0,
-                routes: [{ name: 'profile', state: { routes: [{ name: 'index' }] } }],
-              })
+                routes: [
+                  { name: "profile", state: { routes: [{ name: "index" }] } },
+                ],
+              }),
             );
           },
         })}

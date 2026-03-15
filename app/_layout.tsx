@@ -18,7 +18,7 @@ function RootLayoutContent() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="createPost" options={{ presentation: 'modal', title: 'Create Post' }} />
+        <Stack.Screen name="createPost" options={{ presentation: 'modal', title: 'Create Jelly' }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
       </Stack>
       <StatusBar style={isLightMode ? "dark" : "light"} />

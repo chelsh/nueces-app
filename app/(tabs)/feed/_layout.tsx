@@ -16,7 +16,7 @@ export default function FeedLayout() {
       <Stack.Screen
         name="index"
         options={{
-          title: "Feed",
+          title: "Jellys",
           headerRight: () => (
             <TouchableOpacity onPress={() => router.push("/createPost")}>
               <Ionicons name="add-circle-outline" size={28} color={colors.primary} />
@@ -27,7 +27,7 @@ export default function FeedLayout() {
       <Stack.Screen
         name="[postId]"
         options={{
-          title: "Post Details",
+          title: "Jelly Details",
           headerLeft: () => (
             <TouchableOpacity onPress={() => router.back()}>
               <Ionicons name="chevron-back" size={24} color={colors.primary} />

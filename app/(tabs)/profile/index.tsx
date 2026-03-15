@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useTheme } from "@/contexts/theme-context";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import JellyIcon from "@/assets/icons/jellyIcon";
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -142,8 +143,8 @@ export default function ProfileScreen() {
           style={[styles.menuItem, { borderBottomColor: colors.border }]}
           onPress={() => router.push("/(tabs)/profile/myPosts")}
         >
-          <Ionicons name="document-text-outline" size={24} color={colors.text} />
-          <Text style={[styles.menuText, { color: colors.text }]}>My Posts</Text>
+          <JellyIcon color={colors.text} size={24} />
+          <Text style={[styles.menuText, { color: colors.text }]}>My Jellys</Text>
           <Ionicons name="chevron-forward" size={24} color={colors.border} />
         </TouchableOpacity>
 
@@ -152,7 +153,7 @@ export default function ProfileScreen() {
           onPress={() => router.push("/(tabs)/profile/likedPosts")}
         >
           <Ionicons name="heart-outline" size={24} color={colors.text} />
-          <Text style={[styles.menuText, { color: colors.text }]}>Liked Posts</Text>
+          <Text style={[styles.menuText, { color: colors.text }]}>Liked Jellys</Text>
           <Ionicons name="chevron-forward" size={24} color={colors.border} />
         </TouchableOpacity>
 
@@ -161,7 +162,7 @@ export default function ProfileScreen() {
           onPress={() => router.push("/(tabs)/profile/commentedPosts")}
         >
           <Ionicons name="chatbox-outline" size={24} color={colors.text} />
-          <Text style={[styles.menuText, { color: colors.text }]}>Commented Posts</Text>
+          <Text style={[styles.menuText, { color: colors.text }]}>Commented Jellys</Text>
           <Ionicons name="chevron-forward" size={24} color={colors.border} />
         </TouchableOpacity>
       </View>
