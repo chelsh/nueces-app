@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   avatarContainer: {
-    marginBottom: 16,
+    marginBottom: 8,
   },
   usernameContainer: {
     width: "100%",

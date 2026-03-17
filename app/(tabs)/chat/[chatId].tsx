@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
 import {
   View,
   Text,
@@ -40,8 +40,15 @@ const fetchChatRoom = async (chatId: string): Promise<ChatRoom> => {
   return data;
 };
 
-const fetchMessages = async (chatId: string): Promise<Message[]> => {
-  const { data } = await api.get(`/chats/${chatId}/messages`);
+interface MessagesResponse {
+  messages: Message[];
+  otherUserLastReadMessageId: number | null;
+}
+
+const fetchMessages = async (
+  chatId: string,
+): Promise<MessagesResponse> => {
+  const { data } = await api.get<MessagesResponse>(`/chats/${chatId}/messages`);
   return data;
 };
 
@@ -100,17 +107,47 @@ export default function ChatRoomScreen() {
     }
   }, [chatRoom, user, otherUsername, navigation]);
 
-  const { data: messages, isLoading } = useQuery({
+  const { data: messagesData, isLoading } = useQuery({
     queryKey: ["messages", chatId],
     queryFn: async () => {
       const result = await fetchMessages(chatId!);
-      console.log(`✓ Messages loaded for chat ${chatId}:`, result.length);
+      console.log(`✓ Messages loaded for chat ${chatId}:`, result.messages.length);
       return result;
     },
     enabled: !!chatId,
     refetchInterval: 3000,
     refetchIntervalInBackground: false,
   });
+
+  const messages = messagesData?.messages ?? [];
+  const otherUserLastReadMessageId =
+    messagesData?.otherUserLastReadMessageId ?? null;
+
+  // 내 메시지 중 "Read"는 상대가 읽은 가장 마지막 것에만, "Unread"는 읽지 않은 가장 마지막 것에만 표시
+  const { lastReadMessageIdAmongMine, lastUnreadMessageIdAmongMine } = useMemo(() => {
+    const myIds = messages
+      .filter((m) => m.user.id === user?.id)
+      .map((m) => m.id);
+    if (myIds.length === 0)
+      return {
+        lastReadMessageIdAmongMine: null as number | null,
+        lastUnreadMessageIdAmongMine: null as number | null,
+      };
+    const readIds =
+      otherUserLastReadMessageId != null
+        ? myIds.filter((id) => id <= otherUserLastReadMessageId)
+        : [];
+    const unreadIds =
+      otherUserLastReadMessageId != null
+        ? myIds.filter((id) => id > otherUserLastReadMessageId)
+        : myIds;
+    return {
+      lastReadMessageIdAmongMine:
+        readIds.length > 0 ? Math.max(...readIds) : null,
+      lastUnreadMessageIdAmongMine:
+        unreadIds.length > 0 ? Math.max(...unreadIds) : null,
+    };
+  }, [messages, otherUserLastReadMessageId, user?.id]);
 
   const sendMessageMutation = useMutation({
     mutationFn: async (content: string) => {
@@ -134,12 +171,13 @@ export default function ChatRoomScreen() {
 
   // 새 메시지가 추가되면 스크롤 아래로
   useEffect(() => {
-    if (messages && messages.length > 0) {
+    const list = messagesData?.messages ?? [];
+    if (list.length > 0) {
       setTimeout(() => {
         flatListRef.current?.scrollToEnd({ animated: true });
       }, 100);
     }
-  }, [messages]);
+  }, [messagesData]);
 
   if (isLoading) {
     return (
@@ -162,8 +200,12 @@ export default function ChatRoomScreen() {
         data={messages || []}
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.messagesList}
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           const isMyMessage = item.user.id === user?.id;
+          const isFirstInStreak =
+            index === 0 ||
+            (messages && messages[index - 1].user.id !== item.user.id);
+          const showUsername = !isMyMessage && isFirstInStreak;
           return (
             <View
               style={[
@@ -173,7 +215,7 @@ export default function ChatRoomScreen() {
                   : styles.otherMessageWrapper,
               ]}
             >
-              {!isMyMessage && (
+              {showUsername && (
                 <Text style={[styles.messageUsername, { color: colors.textTertiary }]}>
                   @{item.user.username}
                 </Text>
@@ -207,6 +249,20 @@ export default function ChatRoomScreen() {
                   </Text>
                 )}
               </View>
+              {isMyMessage &&
+                (item.id === lastReadMessageIdAmongMine ||
+                  item.id === lastUnreadMessageIdAmongMine) && (
+                  <Text
+                    style={[
+                      styles.readStatus,
+                      { color: colors.textTertiary },
+                    ]}
+                  >
+                    {item.id === lastReadMessageIdAmongMine
+                      ? "Read"
+                      : "Unread"}
+                  </Text>
+                )}
             </View>
           );
         }}
@@ -264,7 +320,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   messageWrapper: {
-    marginBottom: 12,
+    marginBottom:4,
     maxWidth: "80%",
   },
   myMessageWrapper: {
@@ -296,6 +352,11 @@ const styles = StyleSheet.create({
   messageTime: {
     fontSize: 11,
     marginBottom: 2,
+  },
+  readStatus: {
+    fontSize: 11,
+    marginTop: 2,
+    marginLeft: 8,
   },
   inputContainer: {
     flexDirection: "row",
