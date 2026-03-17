@@ -25,7 +25,7 @@ export const lightTheme: ThemeColors = {
   textTertiary: "#666",
   border: "#eee",
   borderLight: "#f5f5f5",
-  primary: "#007AFF",
+  primary: "#ff4757",
   danger: "#ff4757",
   input: "#fff",
   inputBorder: "#ddd",

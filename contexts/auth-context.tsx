@@ -31,7 +31,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const userData = await getMe();
           setUser(userData);
           console.log('✓ User info loaded:', userData.username);
-        } catch (error) {
+        } catch {
           console.log('✗ Token invalid, need to login');
           await logoutFn(); // 유효하지 않은 토큰 제거
         }

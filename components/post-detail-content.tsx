@@ -433,7 +433,6 @@ const styles = StyleSheet.create({
   },
   chatButton: {
     padding: 4,
-    marginLeft: 4,
   },
   postTime: {
     fontSize: 14,

@@ -10,7 +10,7 @@ import {
   ScrollView,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/contexts/theme-context";
@@ -20,7 +20,6 @@ export default function CreatePostScreen() {
   const { colors } = useTheme();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const queryClient = useQueryClient();
 
   const createPostMutation = useMutation({
     mutationFn: async () => {
@@ -30,10 +29,7 @@ export default function CreatePostScreen() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["posts"] });
-      Alert.alert("Success", "Jelly created successfully", [
-        { text: "OK", onPress: () => router.back() },
-      ]);
+      router.back();
     },
     onError: (error: any) => {
       Alert.alert(
@@ -66,7 +62,9 @@ export default function CreatePostScreen() {
         contentContainerStyle={styles.content}
       >
         <View style={styles.form}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Title</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Title
+          </Text>
           <TextInput
             style={[
               styles.titleInput,
@@ -83,7 +81,9 @@ export default function CreatePostScreen() {
             maxLength={100}
           />
 
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Content</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Content
+          </Text>
           <TextInput
             style={[
               styles.contentInput,
