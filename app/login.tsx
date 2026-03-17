@@ -99,7 +99,7 @@ export default function LoginScreen() {
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={styles.content}>
           <Text style={[styles.title, { color: colors.text }]}>
-            Welcome to Lowkey
+            Welcome to Lokey
           </Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             Choose how you want to continue
@@ -138,7 +138,7 @@ export default function LoginScreen() {
               Login with Email
             </Text>
             <Text style={[styles.formDescription, { color: colors.textSecondary }]}>
-              Enter your email to receive a verification code. If you don't have
+              Enter your email to receive a verification code. If you don&apos;t have
               an account, one will be created for you.
             </Text>
 

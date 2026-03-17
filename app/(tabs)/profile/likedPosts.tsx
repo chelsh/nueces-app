@@ -56,8 +56,8 @@ export default function LikedPostsScreen() {
     return (
       <EmptyState
         icon="heart-outline"
-        title="No liked jellys yet"
-        subtitle="Like jellys to see them here!"
+        title="No liked jelly yet"
+        subtitle="Like jellies to see them here!"
       />
     );
   }

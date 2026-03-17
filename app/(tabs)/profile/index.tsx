@@ -144,7 +144,7 @@ export default function ProfileScreen() {
           onPress={() => router.push("/(tabs)/profile/myPosts")}
         >
           <JellyIcon color={colors.text} size={24} />
-          <Text style={[styles.menuText, { color: colors.text }]}>My Jellys</Text>
+          <Text style={[styles.menuText, { color: colors.text }]}>My Jellies</Text>
           <Ionicons name="chevron-forward" size={24} color={colors.border} />
         </TouchableOpacity>
 
@@ -153,7 +153,7 @@ export default function ProfileScreen() {
           onPress={() => router.push("/(tabs)/profile/likedPosts")}
         >
           <Ionicons name="heart-outline" size={24} color={colors.text} />
-          <Text style={[styles.menuText, { color: colors.text }]}>Liked Jellys</Text>
+          <Text style={[styles.menuText, { color: colors.text }]}>Liked Jellies</Text>
           <Ionicons name="chevron-forward" size={24} color={colors.border} />
         </TouchableOpacity>
 
@@ -162,7 +162,7 @@ export default function ProfileScreen() {
           onPress={() => router.push("/(tabs)/profile/commentedPosts")}
         >
           <Ionicons name="chatbox-outline" size={24} color={colors.text} />
-          <Text style={[styles.menuText, { color: colors.text }]}>Commented Jellys</Text>
+          <Text style={[styles.menuText, { color: colors.text }]}>Commented Jellies</Text>
           <Ionicons name="chevron-forward" size={24} color={colors.border} />
         </TouchableOpacity>
       </View>

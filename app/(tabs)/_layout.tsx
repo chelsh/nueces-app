@@ -21,7 +21,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="feed"
         options={{
-          title: "Jellys",
+          title: "Jellies",
           tabBarIcon: ({ color, size }) => (
             // <Ionicons name="heart-outline" size={size} color={color} />
             <JellyIcon color={color} size={size} />
