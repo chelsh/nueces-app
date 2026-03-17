@@ -129,7 +129,7 @@ export default function FeedScreen() {
         </Animated.View>
         <TouchableOpacity onPress={handleLoadJellies}>
           <Image
-            source={require("@/assets/images/jellies2.png")}
+            source={require("@/assets/images/jellies.png")}
             style={styles.jelliesImage}
           />
         </TouchableOpacity>
