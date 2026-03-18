@@ -121,9 +121,10 @@ function CommentItem({ comment }: CommentItemProps) {
 
 interface PostDetailContentProps {
   postId: string;
+  onBack?: () => void;
 }
 
-export function PostDetailContent({ postId }: PostDetailContentProps) {
+export function PostDetailContent({ postId, onBack }: PostDetailContentProps) {
   const router = useRouter();
   const navigation = useNavigation();
   const { user } = useAuth();
@@ -204,7 +205,8 @@ export function PostDetailContent({ postId }: PostDetailContentProps) {
       queryClient.invalidateQueries({ queryKey: ["myPosts"] });
       queryClient.invalidateQueries({ queryKey: ["likedPosts"] });
       queryClient.invalidateQueries({ queryKey: ["commentedPosts"] });
-      router.back();
+      if (onBack) onBack();
+      else router.back();
     },
     onError: (error: any) => {
       Alert.alert(

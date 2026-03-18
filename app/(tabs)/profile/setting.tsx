@@ -82,7 +82,7 @@ export default function SettingScreen() {
           <Switch
             value={isLightMode}
             onValueChange={toggleTheme}
-            trackColor={{ false: "#ccc", true: "#007AFF" }}
+            trackColor={{ false: "#ccc", true: colors.primary }}
             thumbColor="#fff"
           />
         </View>

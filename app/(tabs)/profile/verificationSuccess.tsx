@@ -4,14 +4,21 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/contexts/theme-context";
+import { useAuth } from "@/contexts/auth-context";
+import { getMe } from "@/lib/auth";
 
 export default function VerificationSuccessScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { setUser } = useAuth();
 
-  const handleConfirm = () => {
-    // setting 화면으로 돌아가기
-    router.back();
+  const handleConfirm = async () => {
+    try {
+      const userData = await getMe();
+      setUser(userData);
+    } finally {
+      router.back();
+    }
   };
 
   return (

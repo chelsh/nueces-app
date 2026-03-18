@@ -13,12 +13,12 @@ import {
   Image,
   Animated,
 } from "react-native";
-import { useRouter } from "expo-router";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useTheme } from "@/contexts/theme-context";
 import { Ionicons } from "@expo/vector-icons";
 import Carousel from "react-native-reanimated-carousel";
+import { PostDetailContent } from "@/components/post-detail-content";
 
 interface Post {
   id: number;
@@ -41,9 +41,10 @@ const CARD_WIDTH = SCREEN_WIDTH * 0.85;
 const CARD_HEIGHT = SCREEN_HEIGHT * 0.65;
 
 export default function FeedScreen() {
-  const router = useRouter();
   const { colors } = useTheme();
   const [showCarousel, setShowCarousel] = useState(false);
+  const [selectedPostId, setSelectedPostId] = useState<number | null>(null);
+  const [lastCarouselIndex, setLastCarouselIndex] = useState(0);
   const bounceAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -101,8 +102,7 @@ export default function FeedScreen() {
   };
 
   const handleCardPress = (postId: number) => {
-    setShowCarousel(false);
-    router.push(`/(tabs)/feed/${postId}` as any);
+    setSelectedPostId(postId);
   };
 
   if (!showCarousel) {
@@ -152,6 +152,29 @@ export default function FeedScreen() {
           <Ionicons name="close" size={32} color={colors.text} />
         </TouchableOpacity>
 
+        {/* Post detail overlay on top of carousel (carousel stays mounted) */}
+        {selectedPostId != null && (
+          <View
+            style={[
+              styles.detailOverlay,
+              { backgroundColor: colors.background },
+            ]}
+          >
+            <TouchableOpacity
+              style={styles.detailBackButton}
+              onPress={() => setSelectedPostId(null)}
+            >
+              <Ionicons name="chevron-back" size={28} color={colors.primary} />
+            </TouchableOpacity>
+            <View style={styles.detailContent}>
+              <PostDetailContent
+                postId={String(selectedPostId)}
+                onBack={() => setSelectedPostId(null)}
+              />
+            </View>
+          </View>
+        )}
+
         {isLoading || isRefetching ? (
           <View style={styles.centerContainer}>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -171,7 +194,13 @@ export default function FeedScreen() {
               width={SCREEN_WIDTH}
               height={CARD_HEIGHT}
               data={carouselData}
+              defaultIndex={
+                posts.length > 0
+                  ? Math.min(lastCarouselIndex, posts.length - 1)
+                  : 0
+              }
               onSnapToItem={(index) => {
+                setLastCarouselIndex(index);
                 if (
                   hasNextPage &&
                   !isFetchingNextPage &&
@@ -294,6 +323,21 @@ const styles = StyleSheet.create({
     right: 20,
     zIndex: 10,
     padding: 8,
+  },
+  detailOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 20,
+  },
+  detailBackButton: {
+    position: "absolute",
+    top: 50,
+    left: 8,
+    zIndex: 21,
+    padding: 8,
+  },
+  detailContent: {
+    flex: 1,
+    paddingTop: 90,
   },
   scrollContent: {
     flexGrow: 1,

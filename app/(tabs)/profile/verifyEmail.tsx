@@ -58,7 +58,7 @@ export default function VerifyEmailScreen() {
       });
     },
     onSuccess: () => {
-      router.push("/(tabs)/profile/verificationSuccess");
+      router.replace("/(tabs)/profile/verificationSuccess");
     },
     onError: (error: any) => {
       Alert.alert(
