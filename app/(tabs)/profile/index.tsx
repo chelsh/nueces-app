@@ -7,6 +7,7 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -67,7 +68,9 @@ export default function ProfileScreen() {
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <TouchableOpacity onPress={() => router.push("/(tabs)/profile/setting")}>
+        <TouchableOpacity
+          onPress={() => router.push("/(tabs)/profile/setting")}
+        >
           <Ionicons
             name="settings-outline"
             size={24}
@@ -81,7 +84,9 @@ export default function ProfileScreen() {
 
   if (authLoading) {
     return (
-      <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+      <View
+        style={[styles.centerContainer, { backgroundColor: colors.background }]}
+      >
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -91,18 +96,26 @@ export default function ProfileScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.userSection, { borderBottomColor: colors.border }]}>
         <View style={styles.avatarContainer}>
-          <Ionicons name="person-circle-outline" size={80} color={colors.textTertiary} />
+          <Image
+            source={require("@/assets/images/profile.png")}
+            style={styles.avatarImage}
+          />
         </View>
         <View style={styles.usernameContainer}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Username</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Username
+          </Text>
           {isEditing ? (
             <View>
               <TextInput
-                style={[styles.usernameInput, {
-                  borderColor: colors.inputBorder,
-                  backgroundColor: colors.input,
-                  color: colors.text,
-                }]}
+                style={[
+                  styles.usernameInput,
+                  {
+                    borderColor: colors.inputBorder,
+                    backgroundColor: colors.input,
+                    color: colors.text,
+                  },
+                ]}
                 value={username}
                 onChangeText={setUsername}
                 autoFocus
@@ -127,7 +140,12 @@ export default function ProfileScreen() {
             </View>
           ) : (
             <TouchableOpacity onPress={handleEditUsername}>
-              <View style={[styles.usernameDisplay, { borderColor: colors.inputBorder }]}>
+              <View
+                style={[
+                  styles.usernameDisplay,
+                  { borderColor: colors.inputBorder },
+                ]}
+              >
                 <Text style={[styles.usernameText, { color: colors.text }]}>
                   {user?.username}
                 </Text>
@@ -144,7 +162,9 @@ export default function ProfileScreen() {
           onPress={() => router.push("/(tabs)/profile/myPosts")}
         >
           <JellyIcon color={colors.text} size={24} />
-          <Text style={[styles.menuText, { color: colors.text }]}>My Jellies</Text>
+          <Text style={[styles.menuText, { color: colors.text }]}>
+            My Jellies
+          </Text>
           <Ionicons name="chevron-forward" size={24} color={colors.border} />
         </TouchableOpacity>
 
@@ -153,7 +173,9 @@ export default function ProfileScreen() {
           onPress={() => router.push("/(tabs)/profile/likedPosts")}
         >
           <Ionicons name="heart-outline" size={24} color={colors.text} />
-          <Text style={[styles.menuText, { color: colors.text }]}>Liked Jellies</Text>
+          <Text style={[styles.menuText, { color: colors.text }]}>
+            Liked Jellies
+          </Text>
           <Ionicons name="chevron-forward" size={24} color={colors.border} />
         </TouchableOpacity>
 
@@ -162,7 +184,9 @@ export default function ProfileScreen() {
           onPress={() => router.push("/(tabs)/profile/commentedPosts")}
         >
           <Ionicons name="chatbox-outline" size={24} color={colors.text} />
-          <Text style={[styles.menuText, { color: colors.text }]}>Commented Jellies</Text>
+          <Text style={[styles.menuText, { color: colors.text }]}>
+            Commented Jellies
+          </Text>
           <Ionicons name="chevron-forward" size={24} color={colors.border} />
         </TouchableOpacity>
       </View>
@@ -186,6 +210,11 @@ const styles = StyleSheet.create({
   },
   avatarContainer: {
     marginBottom: 8,
+  },
+  avatarImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
   },
   usernameContainer: {
     width: "100%",

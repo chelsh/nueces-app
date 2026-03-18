@@ -1,4 +1,10 @@
-import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+} from "react";
 import {
   View,
   Text,
@@ -7,12 +13,19 @@ import {
   ActivityIndicator,
   TextInput,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
 } from "react-native";
 import { useLocalSearchParams, useNavigation } from "expo-router";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type { InfiniteData } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/lib/api";
+import { connectChatSocket, getChatSocket } from "@/lib/chatSocket";
 import { useAuth } from "@/contexts/auth-context";
 import { useTheme } from "@/contexts/theme-context";
 import { Button } from "@/components/ui/button";
@@ -45,28 +58,60 @@ interface MessagesResponse {
   otherUserLastReadMessageId: number | null;
 }
 
+const MESSAGES_PAGE_SIZE = 30;
+
 const fetchMessages = async (
   chatId: string,
+  pageParam: number | undefined,
 ): Promise<MessagesResponse> => {
-  const { data } = await api.get<MessagesResponse>(`/chats/${chatId}/messages`);
+  const params: { limit: number; lastId?: number } = {
+    limit: MESSAGES_PAGE_SIZE,
+  };
+  if (pageParam != null) params.lastId = pageParam;
+  const { data } = await api.get<MessagesResponse>(
+    `/chats/${chatId}/messages`,
+    {
+      params,
+    },
+  );
   return data;
 };
 
 function formatTime(dateString: string): string {
   const date = new Date(dateString);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 1) return "just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-
-  return date.toLocaleDateString();
+  const hours = date.getHours();
+  const minutes = date.getMinutes();
+  return `${hours}:${String(minutes).padStart(2, "0")}`;
 }
+
+function sameMinute(createdAtA: string, createdAtB: string): boolean {
+  const a = new Date(createdAtA);
+  const b = new Date(createdAtB);
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate() &&
+    a.getHours() === b.getHours() &&
+    a.getMinutes() === b.getMinutes()
+  );
+}
+
+/** 로컬 날짜(연/월/일) 기준 키 - 날짜 구분선용 */
+function getLocalDateKey(createdAt: string): string {
+  const d = new Date(createdAt);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+/** 구분선 표기: month/day/year (로컬) */
+function formatDateForSeparator(createdAt: string): string {
+  const d = new Date(createdAt);
+  return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
+}
+
+type ChatListItem =
+  | { type: "message"; message: Message; messageIndex: number }
+  | { type: "date"; dateKey: string; dateLabel: string };
 
 export default function ChatRoomScreen() {
   const { chatId, otherUsername } = useLocalSearchParams<{
@@ -107,81 +152,250 @@ export default function ChatRoomScreen() {
     }
   }, [chatRoom, user, otherUsername, navigation]);
 
-  const { data: messagesData, isLoading } = useQuery({
+  // 채팅방 입장 시 최신 메시지 로드 + 목록 무효화
+  useEffect(() => {
+    if (!chatId) return;
+    queryClient.invalidateQueries({ queryKey: ["messages", chatId] });
+    queryClient.invalidateQueries({ queryKey: ["chatRooms"] });
+  }, [chatId, queryClient]);
+
+  const chatListRefetchedForChatIdRef = useRef<string | null>(null);
+
+  const {
+    data: messagesData,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: ["messages", chatId],
-    queryFn: async () => {
-      const result = await fetchMessages(chatId!);
-      console.log(`✓ Messages loaded for chat ${chatId}:`, result.messages.length);
+    queryFn: async ({ pageParam }) => {
+      const result = await fetchMessages(chatId!, pageParam);
       return result;
     },
+    getNextPageParam: (lastPage) => {
+      if (lastPage.messages.length < MESSAGES_PAGE_SIZE) return undefined;
+      return lastPage.messages[0].id;
+    },
+    initialPageParam: undefined as number | undefined,
     enabled: !!chatId,
-    refetchInterval: 3000,
-    refetchIntervalInBackground: false,
   });
 
-  const messages = messagesData?.messages ?? [];
+  // 메시지 로드 완료 시 채팅 목록을 백그라운드에서 미리 refetch → 목록 복귀 시 unreadDot 즉시 반영
+  useEffect(() => {
+    if (
+      !chatId ||
+      !messagesData?.pages?.length ||
+      chatListRefetchedForChatIdRef.current === chatId
+    )
+      return;
+    chatListRefetchedForChatIdRef.current = chatId;
+    queryClient.refetchQueries({ queryKey: ["chatRooms"] });
+  }, [chatId, messagesData?.pages?.length, queryClient]);
+
+  const messages = (messagesData?.pages ?? [])
+    .slice()
+    .reverse()
+    .flatMap((p) => p.messages);
   const otherUserLastReadMessageId =
-    messagesData?.otherUserLastReadMessageId ?? null;
+    messagesData?.pages[0]?.otherUserLastReadMessageId ?? null;
+
+  const listItems = useMemo((): ChatListItem[] => {
+    const items: ChatListItem[] = [];
+    for (let i = 0; i < messages.length; i++) {
+      const msg = messages[i];
+      const prev = messages[i - 1];
+      if (
+        !prev ||
+        getLocalDateKey(msg.createdAt) !== getLocalDateKey(prev.createdAt)
+      ) {
+        items.push({
+          type: "date",
+          dateKey: getLocalDateKey(msg.createdAt),
+          dateLabel: formatDateForSeparator(msg.createdAt),
+        });
+      }
+      items.push({ type: "message", message: msg, messageIndex: i });
+    }
+    return items;
+  }, [messages]);
 
   // 내 메시지 중 "Read"는 상대가 읽은 가장 마지막 것에만, "Unread"는 읽지 않은 가장 마지막 것에만 표시
-  const { lastReadMessageIdAmongMine, lastUnreadMessageIdAmongMine } = useMemo(() => {
-    const myIds = messages
-      .filter((m) => m.user.id === user?.id)
-      .map((m) => m.id);
-    if (myIds.length === 0)
+  const { lastReadMessageIdAmongMine, lastUnreadMessageIdAmongMine } =
+    useMemo(() => {
+      const myIds = messages
+        .filter((m) => m.user.id === user?.id)
+        .map((m) => m.id);
+      if (myIds.length === 0)
+        return {
+          lastReadMessageIdAmongMine: null as number | null,
+          lastUnreadMessageIdAmongMine: null as number | null,
+        };
+      const readIds =
+        otherUserLastReadMessageId != null
+          ? myIds.filter((id) => id <= otherUserLastReadMessageId)
+          : [];
+      const unreadIds =
+        otherUserLastReadMessageId != null
+          ? myIds.filter((id) => id > otherUserLastReadMessageId)
+          : myIds;
       return {
-        lastReadMessageIdAmongMine: null as number | null,
-        lastUnreadMessageIdAmongMine: null as number | null,
+        lastReadMessageIdAmongMine:
+          readIds.length > 0 ? Math.max(...readIds) : null,
+        lastUnreadMessageIdAmongMine:
+          unreadIds.length > 0 ? Math.max(...unreadIds) : null,
       };
-    const readIds =
-      otherUserLastReadMessageId != null
-        ? myIds.filter((id) => id <= otherUserLastReadMessageId)
-        : [];
-    const unreadIds =
-      otherUserLastReadMessageId != null
-        ? myIds.filter((id) => id > otherUserLastReadMessageId)
-        : myIds;
-    return {
-      lastReadMessageIdAmongMine:
-        readIds.length > 0 ? Math.max(...readIds) : null,
-      lastUnreadMessageIdAmongMine:
-        unreadIds.length > 0 ? Math.max(...unreadIds) : null,
-    };
-  }, [messages, otherUserLastReadMessageId, user?.id]);
+    }, [messages, otherUserLastReadMessageId, user?.id]);
 
-  const sendMessageMutation = useMutation({
-    mutationFn: async (content: string) => {
-      console.log(`→ Sending message to chat ${chatId}:`, content);
-      const response = await api.post(`/chats/${chatId}/messages`, { content });
-      console.log("✓ Message sent:", response.data);
-      return response.data;
-    },
-    onSuccess: () => {
-      setMessage("");
-      console.log("→ Refreshing messages...");
-      queryClient.invalidateQueries({ queryKey: ["messages", chatId] });
-    },
-  });
+  const [sendPending, setSendPending] = useState(false);
+  const setSendPendingRef = useRef(setSendPending);
+  const sendFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+  setSendPendingRef.current = setSendPending;
+
+  // 소켓 연결 및 방 입장 / 이벤트 구독
+  useEffect(() => {
+    if (!chatId || !user) return;
+    let cleanup: (() => void) | null = null;
+    connectChatSocket()
+      .then((sock) => {
+        sock.emit("join_chat_room", { chatId });
+        const onNewMessage = (payload: {
+          message: Message;
+          otherUserLastReadMessageId: number | null;
+        }) => {
+          queryClient.setQueryData<InfiniteData<MessagesResponse>>(
+            ["messages", chatId],
+            (old) => {
+              if (!old?.pages?.length) return old;
+              const pages = [...old.pages];
+              pages[0] = {
+                ...pages[0],
+                messages: [...pages[0].messages, payload.message],
+                otherUserLastReadMessageId:
+                  payload.otherUserLastReadMessageId ??
+                  pages[0].otherUserLastReadMessageId,
+              };
+              return { ...old, pages };
+            },
+          );
+          if (payload.message.user.id === user.id) {
+            if (sendFallbackTimerRef.current) {
+              clearTimeout(sendFallbackTimerRef.current);
+              sendFallbackTimerRef.current = null;
+            }
+            setSendPendingRef.current(false);
+          }
+        };
+        const onReadCursorUpdated = (payload: {
+          userId: number;
+          lastReadMessageId: number;
+        }) => {
+          if (payload.userId === user?.id) return;
+          queryClient.setQueryData<InfiniteData<MessagesResponse>>(
+            ["messages", chatId],
+            (old) => {
+              if (!old?.pages?.length) return old;
+              const pages = [...old.pages];
+              pages[0] = {
+                ...pages[0],
+                otherUserLastReadMessageId: payload.lastReadMessageId,
+              };
+              return { ...old, pages };
+            },
+          );
+        };
+        sock.on("new_message", onNewMessage);
+        sock.on("read_cursor_updated", onReadCursorUpdated);
+        cleanup = () => {
+          sock.off("new_message", onNewMessage);
+          sock.off("read_cursor_updated", onReadCursorUpdated);
+          sock.emit("leave_chat_room", { chatId });
+        };
+      })
+      .catch((err) => console.warn("Chat socket connect failed:", err));
+    return () => {
+      cleanup?.();
+    };
+  }, [chatId, user, queryClient]);
 
   const handleSend = () => {
-    if (message.trim()) {
-      sendMessageMutation.mutate(message.trim());
+    const content = message.trim();
+    if (!content || !chatId) return;
+    const sock = getChatSocket();
+    if (!sock?.connected) {
+      console.warn("Socket not connected");
+      return;
     }
+    setSendPending(true);
+    setMessage("");
+    sendFallbackTimerRef.current = setTimeout(
+      () => setSendPending(false),
+      5000,
+    );
+    sock.once("send_message_error", () => {
+      if (sendFallbackTimerRef.current) {
+        clearTimeout(sendFallbackTimerRef.current);
+        sendFallbackTimerRef.current = null;
+      }
+      setSendPending(false);
+      setMessage(content);
+    });
+    sock.emit("send_message", { chatId, content });
   };
 
-  // 새 메시지가 추가되면 스크롤 아래로
+  const prevNewestCountRef = useRef(0);
   useEffect(() => {
-    const list = messagesData?.messages ?? [];
-    if (list.length > 0) {
+    const newestCount = messagesData?.pages[0]?.messages.length ?? 0;
+    if (
+      prevNewestCountRef.current > 0 &&
+      newestCount > prevNewestCountRef.current
+    ) {
       setTimeout(() => {
         flatListRef.current?.scrollToEnd({ animated: true });
       }, 100);
     }
-  }, [messagesData]);
+    prevNewestCountRef.current = newestCount;
+  }, [messagesData?.pages]);
+
+  // 입장 시 맨 아래로 스크롤해 최신 메시지가 보이게
+  const pages = useMemo(
+    () => messagesData?.pages ?? [],
+    [messagesData?.pages],
+  );
+  const pagesLength = pages.length;
+  const firstPageMessagesLength = pages[0]?.messages?.length ?? 0;
+  useEffect(() => {
+    if (
+      pagesLength === 1 &&
+      firstPageMessagesLength > 0 &&
+      !isFetchingNextPage
+    ) {
+      const t = setTimeout(() => {
+        flatListRef.current?.scrollToEnd({ animated: false });
+      }, 250);
+      return () => clearTimeout(t);
+    }
+  }, [pages, pagesLength, firstPageMessagesLength, isFetchingNextPage]);
+
+  // 키보드가 올라오면 맨 아래로 스크롤해 최신 메시지가 키보드 위에 보이게
+  useEffect(() => {
+    const eventName =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const sub = Keyboard.addListener(eventName, () => {
+      setTimeout(() => {
+        flatListRef.current?.scrollToEnd({ animated: true });
+      }, 30);
+    });
+    return () => sub.remove();
+  }, []);
 
   if (isLoading) {
     return (
-      <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+      <View
+        style={[styles.centerContainer, { backgroundColor: colors.background }]}
+      >
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -197,15 +411,65 @@ export default function ChatRoomScreen() {
     >
       <FlatList
         ref={flatListRef}
-        data={messages || []}
-        keyExtractor={(item) => item.id.toString()}
+        data={listItems}
+        keyExtractor={(item) =>
+          item.type === "message"
+            ? item.message.id.toString()
+            : `date-${item.dateKey}`
+        }
         contentContainerStyle={styles.messagesList}
-        renderItem={({ item, index }) => {
-          const isMyMessage = item.user.id === user?.id;
+        onScroll={(e) => {
+          const y = e.nativeEvent.contentOffset.y;
+          if (y < 120 && hasNextPage && !isFetchingNextPage) {
+            fetchNextPage();
+          }
+        }}
+        scrollEventThrottle={200}
+        ListHeaderComponent={
+          isFetchingNextPage ? (
+            <View style={styles.loadMoreLoader}>
+              <ActivityIndicator size="small" color={colors.primary} />
+            </View>
+          ) : null
+        }
+        renderItem={({ item }) => {
+          if (item.type === "date") {
+            return (
+              <View style={styles.dateSeparatorWrapper}>
+                <View
+                  style={[
+                    styles.dateSeparatorLine,
+                    { backgroundColor: colors.border },
+                  ]}
+                />
+                <Text
+                  style={[
+                    styles.dateSeparatorText,
+                    { color: colors.textTertiary },
+                  ]}
+                >
+                  {item.dateLabel}
+                </Text>
+                <View
+                  style={[
+                    styles.dateSeparatorLine,
+                    { backgroundColor: colors.border },
+                  ]}
+                />
+              </View>
+            );
+          }
+          const { message: itemMsg, messageIndex } = item;
+          const isMyMessage = itemMsg.user.id === user?.id;
           const isFirstInStreak =
-            index === 0 ||
-            (messages && messages[index - 1].user.id !== item.user.id);
+            messageIndex === 0 ||
+            messages[messageIndex - 1].user.id !== itemMsg.user.id;
           const showUsername = !isMyMessage && isFirstInStreak;
+          const next = messages[messageIndex + 1];
+          const showTime =
+            !next ||
+            next.user.id !== itemMsg.user.id ||
+            !sameMinute(itemMsg.createdAt, next.createdAt);
           return (
             <View
               style={[
@@ -216,20 +480,27 @@ export default function ChatRoomScreen() {
               ]}
             >
               {showUsername && (
-                <Text style={[styles.messageUsername, { color: colors.textTertiary }]}>
-                  @{item.user.username}
+                <Text
+                  style={[
+                    styles.messageUsername,
+                    { color: colors.textTertiary },
+                  ]}
+                >
+                  @{itemMsg.user.username}
                 </Text>
               )}
               <View style={styles.messageContainer}>
-                {isMyMessage && (
-                  <Text style={[styles.messageTime, { color: colors.textTertiary }]}>
-                    {formatTime(item.createdAt)}
+                {isMyMessage && showTime && (
+                  <Text
+                    style={[styles.messageTime, { color: colors.textTertiary }]}
+                  >
+                    {formatTime(itemMsg.createdAt)}
                   </Text>
                 )}
                 <View
                   style={[
                     styles.messageBubble,
-                    isMyMessage 
+                    isMyMessage
                       ? { backgroundColor: colors.primary }
                       : { backgroundColor: colors.card },
                   ]}
@@ -240,25 +511,24 @@ export default function ChatRoomScreen() {
                       { color: isMyMessage ? "#fff" : colors.text },
                     ]}
                   >
-                    {item.content}
+                    {itemMsg.content}
                   </Text>
                 </View>
-                {!isMyMessage && (
-                  <Text style={[styles.messageTime, { color: colors.textTertiary }]}>
-                    {formatTime(item.createdAt)}
+                {!isMyMessage && showTime && (
+                  <Text
+                    style={[styles.messageTime, { color: colors.textTertiary }]}
+                  >
+                    {formatTime(itemMsg.createdAt)}
                   </Text>
                 )}
               </View>
               {isMyMessage &&
-                (item.id === lastReadMessageIdAmongMine ||
-                  item.id === lastUnreadMessageIdAmongMine) && (
+                (itemMsg.id === lastReadMessageIdAmongMine ||
+                  itemMsg.id === lastUnreadMessageIdAmongMine) && (
                   <Text
-                    style={[
-                      styles.readStatus,
-                      { color: colors.textTertiary },
-                    ]}
+                    style={[styles.readStatus, { color: colors.textTertiary }]}
                   >
-                    {item.id === lastReadMessageIdAmongMine
+                    {itemMsg.id === lastReadMessageIdAmongMine
                       ? "Read"
                       : "Unread"}
                   </Text>
@@ -268,25 +538,41 @@ export default function ChatRoomScreen() {
         }}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="chatbubbles-outline" size={48} color={colors.border} />
-            <Text style={[styles.emptyText, { color: colors.text }]}>No messages yet</Text>
-            <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
+            <Ionicons
+              name="chatbubbles-outline"
+              size={48}
+              color={colors.border}
+            />
+            <Text style={[styles.emptyText, { color: colors.text }]}>
+              No messages yet
+            </Text>
+            <Text
+              style={[styles.emptySubtext, { color: colors.textSecondary }]}
+            >
               Start chatting with @{otherUser?.username}
             </Text>
           </View>
         }
       />
 
-      <View style={[styles.inputContainer, { 
-        backgroundColor: colors.surface, 
-        borderTopColor: colors.border 
-      }]}>
+      <View
+        style={[
+          styles.inputContainer,
+          {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
+          },
+        ]}
+      >
         <TextInput
-          style={[styles.input, {
-            borderColor: colors.inputBorder,
-            backgroundColor: colors.input,
-            color: colors.text,
-          }]}
+          style={[
+            styles.input,
+            {
+              borderColor: colors.inputBorder,
+              backgroundColor: colors.input,
+              color: colors.text,
+            },
+          ]}
           placeholder="Type a message..."
           placeholderTextColor={colors.placeholder}
           value={message}
@@ -297,7 +583,7 @@ export default function ChatRoomScreen() {
         <Button
           title="Send"
           onPress={handleSend}
-          loading={sendMessageMutation.isPending}
+          loading={sendPending}
           disabled={!message.trim()}
           size="small"
         />
@@ -319,8 +605,25 @@ const styles = StyleSheet.create({
     padding: 16,
     flexGrow: 1,
   },
+  loadMoreLoader: {
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  dateSeparatorWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginVertical: 12,
+    gap: 8,
+  },
+  dateSeparatorLine: {
+    flex: 1,
+    height: 1,
+  },
+  dateSeparatorText: {
+    fontSize: 12,
+  },
   messageWrapper: {
-    marginBottom:4,
+    marginBottom: 4,
     maxWidth: "80%",
   },
   myMessageWrapper: {

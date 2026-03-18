@@ -13,7 +13,7 @@ export default function ChatLayout() {
         headerBackTitle: "",
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Chats" }} />
+      <Stack.Screen name="index" options={{ title: "Chat" }} />
       <Stack.Screen
         name="[chatId]"
         options={{
