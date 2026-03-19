@@ -10,7 +10,7 @@ import {
   ScrollView,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/contexts/theme-context";
@@ -18,6 +18,7 @@ import { useTheme } from "@/contexts/theme-context";
 export default function CreatePostScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const queryClient = useQueryClient();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
 
@@ -29,6 +30,8 @@ export default function CreatePostScreen() {
       });
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["recentPosts"] });
+      queryClient.invalidateQueries({ queryKey: ["myPosts"] });
       router.back();
     },
     onError: (error: any) => {
