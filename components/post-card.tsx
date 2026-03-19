@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/contexts/theme-context';
 
@@ -25,21 +24,13 @@ export function PostCard({
   createdAt,
   onPress,
 }: PostCardProps) {
-  const router = useRouter();
   const { colors } = useTheme();
-
-  const handlePress = () => {
-    if (onPress) {
-      onPress();
-    } else {
-      router.push(`/(tabs)/feed/${id}`);
-    }
-  };
+  
 
   return (
     <TouchableOpacity
       style={[styles.container, { backgroundColor: colors.background, borderBottomColor: colors.border }]}
-      onPress={handlePress}
+      onPress={onPress}
     >
       <View style={styles.header}>
         <View style={styles.userInfo}>

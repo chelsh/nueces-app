@@ -48,17 +48,6 @@ export default function ProfileLayout() {
         }}
       />
       <Stack.Screen
-        name="[postId]"
-        options={{
-          title: "Jelly Details",
-          headerLeft: () => (
-            <TouchableOpacity onPress={() => router.back()}>
-              <Ionicons name="chevron-back" size={24} color={colors.primary} />
-            </TouchableOpacity>
-          ),
-        }}
-      />
-      <Stack.Screen
         name="setting"
         options={{
           title: "Settings",
