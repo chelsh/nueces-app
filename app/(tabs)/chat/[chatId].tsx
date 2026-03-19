@@ -29,6 +29,7 @@ import { connectChatSocket, getChatSocket } from "@/lib/chatSocket";
 import { useAuth } from "@/contexts/auth-context";
 import { useTheme } from "@/contexts/theme-context";
 import { Button } from "@/components/ui/button";
+import { chatFormatTime } from "@/lib/formatTime";
 
 interface Message {
   id: number;
@@ -77,13 +78,7 @@ const fetchMessages = async (
   return data;
 };
 
-function formatTime(dateString: string): string {
-  const date = new Date(dateString);
 
-  const hours = date.getHours();
-  const minutes = date.getMinutes();
-  return `${hours}:${String(minutes).padStart(2, "0")}`;
-}
 
 function sameMinute(createdAtA: string, createdAtB: string): boolean {
   const a = new Date(createdAtA);
@@ -494,7 +489,7 @@ export default function ChatRoomScreen() {
                   <Text
                     style={[styles.messageTime, { color: colors.textTertiary }]}
                   >
-                    {formatTime(itemMsg.createdAt)}
+                    {chatFormatTime(itemMsg.createdAt)}
                   </Text>
                 )}
                 <View
@@ -518,7 +513,7 @@ export default function ChatRoomScreen() {
                   <Text
                     style={[styles.messageTime, { color: colors.textTertiary }]}
                   >
-                    {formatTime(itemMsg.createdAt)}
+                    {chatFormatTime(itemMsg.createdAt)}
                   </Text>
                 )}
               </View>

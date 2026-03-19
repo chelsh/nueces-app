@@ -11,6 +11,7 @@ export default function ProfileLayout() {
     <Stack
       screenOptions={{
         headerBackTitle: "",
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       <Stack.Screen name="index" options={{ title: "Profile" }} />

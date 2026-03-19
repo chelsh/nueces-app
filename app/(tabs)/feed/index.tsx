@@ -21,6 +21,7 @@ import Carousel from "react-native-reanimated-carousel";
 import { PostDetailContent } from "@/components/post-detail-content";
 import CreatePostIcon from "@/assets/icons/createPostIcon";
 import { router } from "expo-router";
+import { postFormatTime } from "@/lib/formatTime";
 
 interface Post {
   id: number;
@@ -130,12 +131,12 @@ export default function FeedScreen() {
             />
           </View>
         </Animated.View>
-        <TouchableOpacity onPress={handleLoadJellies}>
+        <Pressable onPress={handleLoadJellies}>
           <Image
             source={require("@/assets/images/jellies.png")}
             style={styles.jelliesImage}
           />
-        </TouchableOpacity>
+        </Pressable>
         <View style={styles.createPostButtonContainer}>
           <TouchableOpacity onPress={() => router.push("/createPost")}>
             <CreatePostIcon color={colors.primary} size={40} />
@@ -149,7 +150,7 @@ export default function FeedScreen() {
     <Modal
       visible={showCarousel}
       animationType="fade"
-      transparent={false}
+      transparent={true}
       onRequestClose={handleClose}
     >
       <View
@@ -165,6 +166,10 @@ export default function FeedScreen() {
           <PostDetailContent
             postId={String(selectedPostId)}
             onBack={() => setSelectedPostId(null)}
+            onDismissAll={() => {
+              setSelectedPostId(null);
+              setShowCarousel(false);
+            }}
           />
         )}
 
@@ -243,35 +248,47 @@ export default function FeedScreen() {
                         >
                           by {(item as Post).user.username}
                         </Text>
-                        <View style={styles.cardStats}>
-                          <View style={styles.statItem}>
-                            <Ionicons
-                              name="heart-outline"
-                              size={16}
-                              color={colors.textTertiary}
-                            />
-                            <Text
-                              style={[
-                                styles.statText,
-                                { color: colors.textTertiary },
-                              ]}
-                            >
-                              {(item as Post)._count.likes}
-                            </Text>
+                        <View style={styles.cardStatsContainer}>
+                          <View style={styles.cardStats}>
+                            <View style={styles.statItem}>
+                              <Ionicons
+                                name="heart-outline"
+                                size={16}
+                                color={colors.textTertiary}
+                              />
+                              <Text
+                                style={[
+                                  styles.statText,
+                                  { color: colors.textTertiary },
+                                ]}
+                              >
+                                {(item as Post)._count.likes}
+                              </Text>
+                            </View>
+                            <View style={styles.statItem}>
+                              <Ionicons
+                                name="chatbubble-outline"
+                                size={16}
+                                color={colors.textTertiary}
+                              />
+                              <Text
+                                style={[
+                                  styles.statText,
+                                  { color: colors.textTertiary },
+                                ]}
+                              >
+                                {(item as Post)._count.comments}
+                              </Text>
+                            </View>
                           </View>
                           <View style={styles.statItem}>
-                            <Ionicons
-                              name="chatbubble-outline"
-                              size={16}
-                              color={colors.textTertiary}
-                            />
                             <Text
                               style={[
                                 styles.statText,
                                 { color: colors.textTertiary },
                               ]}
                             >
-                              {(item as Post)._count.comments}
+                              {postFormatTime((item as Post).createdAt)}
                             </Text>
                           </View>
                         </View>
@@ -372,6 +389,10 @@ const styles = StyleSheet.create({
   cardMeta: {
     fontSize: 14,
     marginBottom: 8,
+  },
+  cardStatsContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
   },
   cardStats: {
     flexDirection: "row",

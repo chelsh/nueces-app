@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
 import { useTheme } from "@/contexts/theme-context";
+import { postFormatTime } from "@/lib/formatTime";
 
 interface Comment {
   id: number;
@@ -60,22 +61,6 @@ const fetchPostDetail = async (postId: string): Promise<PostDetail> => {
   return data;
 };
 
-function formatTime(dateString: string): string {
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffMins < 1) return "just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-
-  return date.toLocaleDateString();
-}
-
 interface CommentItemProps {
   comment: Comment;
 }
@@ -99,7 +84,7 @@ function CommentItem({ comment }: CommentItemProps) {
           </Text>
         </View>
         <Text style={[styles.commentTime, { color: colors.placeholder }]}>
-          {formatTime(comment.createdAt)}
+          {postFormatTime(comment.createdAt)}
         </Text>
       </View>
       <Text style={[styles.commentContent, { color: colors.textSecondary }]}>
@@ -128,7 +113,7 @@ function CommentItem({ comment }: CommentItemProps) {
               </Text>
             </View>
             <Text style={[styles.commentTime, { color: colors.placeholder }]}>
-              {formatTime(reply.createdAt)}
+              {postFormatTime(reply.createdAt)}
             </Text>
           </View>
           <Text
@@ -145,9 +130,14 @@ function CommentItem({ comment }: CommentItemProps) {
 interface PostDetailContentProps {
   postId: string;
   onBack?: () => void;
+  onDismissAll?: () => void;
 }
 
-export function PostDetailContent({ postId, onBack }: PostDetailContentProps) {
+export function PostDetailContent({
+  postId,
+  onBack,
+  onDismissAll,
+}: PostDetailContentProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -220,6 +210,8 @@ export function PostDetailContent({ postId, onBack }: PostDetailContentProps) {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["chatRooms"] });
 
+      onDismissAll?.();
+
       router.navigate("/(tabs)/chat");
 
       setTimeout(() => {
@@ -242,6 +234,7 @@ export function PostDetailContent({ postId, onBack }: PostDetailContentProps) {
       await api.delete(`/posts/${postId}`);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["recentPosts"] });
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       queryClient.invalidateQueries({ queryKey: ["myPosts"] });
       queryClient.invalidateQueries({ queryKey: ["likedPosts"] });
@@ -261,9 +254,7 @@ export function PostDetailContent({ postId, onBack }: PostDetailContentProps) {
 
   if (isLoading) {
     return (
-      <View
-        style={[styles.centerContainer, { backgroundColor: colors.background }]}
-      >
+      <View style={styles.loadingOverlay}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -271,9 +262,7 @@ export function PostDetailContent({ postId, onBack }: PostDetailContentProps) {
 
   if (!post) {
     return (
-      <View
-        style={[styles.centerContainer, { backgroundColor: colors.background }]}
-      >
+      <View style={styles.loadingOverlay}>
         <Text style={{ color: colors.textSecondary }}>Post not found</Text>
       </View>
     );
@@ -291,6 +280,7 @@ export function PostDetailContent({ postId, onBack }: PostDetailContentProps) {
 
   const handleStartChat = () => {
     if (!post) return;
+    onBack?.();
     createChatMutation.mutate({
       otherUserId: post.user.id,
       otherUsername: post.user.username,
@@ -308,7 +298,7 @@ export function PostDetailContent({ postId, onBack }: PostDetailContentProps) {
             behavior={Platform.OS === "ios" ? "padding" : "height"}
             keyboardVerticalOffset={0}
           >
-             <View style={styles.overlayHeader}>
+            <View style={styles.overlayHeader}>
               <TouchableOpacity onPress={() => onBack?.()}>
                 <Ionicons
                   name="chevron-back"
@@ -410,7 +400,7 @@ export function PostDetailContent({ postId, onBack }: PostDetailContentProps) {
                   <Text
                     style={[styles.postTime, { color: colors.placeholder }]}
                   >
-                    {formatTime(post.createdAt)}
+                    {postFormatTime(post.createdAt)}
                   </Text>
                 </View>
 
@@ -530,6 +520,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+  },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 10,
   },
   scrollView: {
     flex: 1,

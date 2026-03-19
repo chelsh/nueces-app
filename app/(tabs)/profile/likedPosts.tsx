@@ -4,11 +4,8 @@ import {
   FlatList,
   StyleSheet,
   ActivityIndicator,
-  TouchableOpacity,
-  Modal,
 } from "react-native";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/lib/api";
 import { PostCard } from "@/components/post-card";
 import { PostDetailContent } from "@/components/post-detail-content";
@@ -77,6 +74,7 @@ export default function LikedPostsScreen() {
       <PostDetailContent
         postId={String(selectedPostId)}
         onBack={() => setSelectedPostId(null)}
+        onDismissAll={() => setSelectedPostId(null)}
       />
     );
   }
