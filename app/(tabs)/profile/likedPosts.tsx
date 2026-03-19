@@ -1,9 +1,17 @@
-import React from "react";
-import { View, FlatList, StyleSheet, ActivityIndicator } from "react-native";
-import { useRouter } from "expo-router";
+import React, { useState } from "react";
+import {
+  View,
+  FlatList,
+  StyleSheet,
+  ActivityIndicator,
+  TouchableOpacity,
+  Modal,
+} from "react-native";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/lib/api";
 import { PostCard } from "@/components/post-card";
+import { PostDetailContent } from "@/components/post-detail-content";
 import { EmptyState } from "@/components/empty-state";
 import { useTheme } from "@/contexts/theme-context";
 
@@ -29,8 +37,8 @@ const fetchLikedPosts = async ({ pageParam }: { pageParam?: number }) => {
 };
 
 export default function LikedPostsScreen() {
-  const router = useRouter();
   const { colors } = useTheme();
+  const [selectedPostId, setSelectedPostId] = useState<number | null>(null);
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
     useInfiniteQuery({
       queryKey: ["likedPosts"],
@@ -46,7 +54,9 @@ export default function LikedPostsScreen() {
 
   if (isLoading) {
     return (
-      <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+      <View
+        style={[styles.centerContainer, { backgroundColor: colors.background }]}
+      >
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -58,6 +68,15 @@ export default function LikedPostsScreen() {
         icon="heart-outline"
         title="No liked jelly yet"
         subtitle="Like jellies to see them here!"
+      />
+    );
+  }
+
+  if (selectedPostId != null) {
+    return (
+      <PostDetailContent
+        postId={String(selectedPostId)}
+        onBack={() => setSelectedPostId(null)}
       />
     );
   }
@@ -76,7 +95,7 @@ export default function LikedPostsScreen() {
             likesCount={item._count.likes}
             commentsCount={item._count.comments}
             createdAt={item.createdAt}
-            onPress={() => router.push(`/(tabs)/profile/${item.id}` as any)}
+            onPress={() => setSelectedPostId(item.id)}
           />
         )}
         onEndReached={() => {
@@ -106,5 +125,22 @@ const styles = StyleSheet.create({
   },
   loader: {
     padding: 16,
+  },
+  detailOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 20,
+  },
+  detailBackButton: {
+    position: "absolute",
+    top: 50,
+    left: 8,
+    zIndex: 21,
+    paddingHorizontal: 8,
+    paddingVertical: 6.5,
+  },
+  detailContent: {
+    flex: 1,
+    paddingTop: 90,
+    minHeight: 0,
   },
 });

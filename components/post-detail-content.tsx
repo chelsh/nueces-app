@@ -1,4 +1,4 @@
-import React, { useState, useLayoutEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -8,16 +8,19 @@ import {
   TouchableOpacity,
   TextInput,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
   Alert,
+  Modal,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
-import { Menu } from "react-native-paper";
+
+import { Menu, Portal } from "react-native-paper";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
 import { useTheme } from "@/contexts/theme-context";
 
@@ -84,8 +87,14 @@ function CommentItem({ comment }: CommentItemProps) {
     <View style={[styles.commentContainer, { backgroundColor: colors.card }]}>
       <View style={styles.commentHeader}>
         <View style={styles.commentUserInfo}>
-          <Ionicons name="person-circle-outline" size={20} color={colors.textTertiary} />
-          <Text style={[styles.commentUsername, { color: colors.textTertiary }]}>
+          <Ionicons
+            name="person-circle-outline"
+            size={20}
+            color={colors.textTertiary}
+          />
+          <Text
+            style={[styles.commentUsername, { color: colors.textTertiary }]}
+          >
             @{comment.user.username}
           </Text>
         </View>
@@ -98,11 +107,23 @@ function CommentItem({ comment }: CommentItemProps) {
       </Text>
 
       {comment.childrenComments.map((reply) => (
-        <View key={reply.id} style={[styles.replyContainer, { borderLeftColor: colors.inputBorder }]}>
+        <View
+          key={reply.id}
+          style={[
+            styles.replyContainer,
+            { borderLeftColor: colors.inputBorder },
+          ]}
+        >
           <View style={styles.commentHeader}>
             <View style={styles.commentUserInfo}>
-              <Ionicons name="person-circle-outline" size={18} color={colors.textTertiary} />
-              <Text style={[styles.commentUsername, { color: colors.textTertiary }]}>
+              <Ionicons
+                name="person-circle-outline"
+                size={18}
+                color={colors.textTertiary}
+              />
+              <Text
+                style={[styles.commentUsername, { color: colors.textTertiary }]}
+              >
                 @{reply.user.username}
               </Text>
             </View>
@@ -110,7 +131,9 @@ function CommentItem({ comment }: CommentItemProps) {
               {formatTime(reply.createdAt)}
             </Text>
           </View>
-          <Text style={[styles.commentContent, { color: colors.textSecondary }]}>
+          <Text
+            style={[styles.commentContent, { color: colors.textSecondary }]}
+          >
             {reply.content}
           </Text>
         </View>
@@ -126,10 +149,28 @@ interface PostDetailContentProps {
 
 export function PostDetailContent({ postId, onBack }: PostDetailContentProps) {
   const router = useRouter();
-  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { colors } = useTheme();
   const [comment, setComment] = useState("");
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const subShow = Keyboard.addListener(showEvent, () =>
+      setKeyboardVisible(true),
+    );
+    const subHide = Keyboard.addListener(hideEvent, () =>
+      setKeyboardVisible(false),
+    );
+    return () => {
+      subShow.remove();
+      subHide.remove();
+    };
+  }, []);
   const [menuVisible, setMenuVisible] = useState(false);
   const queryClient = useQueryClient();
 
@@ -216,62 +257,13 @@ export function PostDetailContent({ postId, onBack }: PostDetailContentProps) {
     },
   });
 
-  useLayoutEffect(() => {
-    if (post && user && post.user.id === user.id) {
-      navigation.setOptions({
-        headerRight: () => (
-          <Menu
-            visible={menuVisible}
-            onDismiss={() => setMenuVisible(false)}
-            anchor={
-              <TouchableOpacity onPress={() => setMenuVisible(true)}>
-                <Ionicons
-                  name="ellipsis-horizontal"
-                  size={24}
-                  color={colors.primary}
-                  style={{ marginRight: 4 }}
-                />
-              </TouchableOpacity>
-            }
-            anchorPosition="bottom"
-            contentStyle={{
-              backgroundColor: colors.surface,
-              borderRadius: 13,
-              minWidth: 150,
-            }}
-          >
-            <Menu.Item
-              onPress={() => {
-                setMenuVisible(false);
-                Alert.alert(
-                  "Delete Post",
-                  "Are you sure you want to delete this post?",
-                  [
-                    {
-                      text: "Cancel",
-                      style: "cancel",
-                    },
-                    {
-                      text: "Delete",
-                      style: "destructive",
-                      onPress: () => deletePostMutation.mutate(),
-                    },
-                  ],
-                );
-              }}
-              title="Delete Post"
-              titleStyle={{ fontSize: 15, color: colors.textSecondary }}
-              style={{ minHeight: 40, height: 40 }}
-            />
-          </Menu>
-        ),
-      });
-    }
-  }, [navigation, post, user, deletePostMutation, colors, menuVisible]);
+  const isMyPost = !!(post && user && post.user.id === user.id);
 
   if (isLoading) {
     return (
-      <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+      <View
+        style={[styles.centerContainer, { backgroundColor: colors.background }]}
+      >
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -279,7 +271,9 @@ export function PostDetailContent({ postId, onBack }: PostDetailContentProps) {
 
   if (!post) {
     return (
-      <View style={[styles.centerContainer, { backgroundColor: colors.background }]}>
+      <View
+        style={[styles.centerContainer, { backgroundColor: colors.background }]}
+      >
         <Text style={{ color: colors.textSecondary }}>Post not found</Text>
       </View>
     );
@@ -304,107 +298,233 @@ export function PostDetailContent({ postId, onBack }: PostDetailContentProps) {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={100}
-    >
-      <ScrollView style={styles.scrollView}>
-        <View style={[styles.postContainer, { borderBottomColor: colors.borderLight }]}>
-          <View style={styles.header}>
-            <View style={styles.userInfo}>
-              <Ionicons name="person-circle-outline" size={24} color={colors.textTertiary} />
-              <Text style={[styles.username, { color: colors.textTertiary }]}>
-                @{post.user.username}
-              </Text>
-              {user && user.id !== post.user.id && (
-                <TouchableOpacity
-                  onPress={handleStartChat}
-                  disabled={createChatMutation.isPending}
-                  style={styles.chatButton}
+    <Modal transparent={false}>
+      <View
+        style={[styles.detailOverlay, { backgroundColor: colors.background }]}
+      >
+        <Portal.Host>
+          <KeyboardAvoidingView
+            style={[{ backgroundColor: colors.background }, styles.container]}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            keyboardVerticalOffset={0}
+          >
+             <View style={styles.overlayHeader}>
+              <TouchableOpacity onPress={() => onBack?.()}>
+                <Ionicons
+                  name="chevron-back"
+                  size={24}
+                  color={colors.primary}
+                />
+              </TouchableOpacity>
+              {isMyPost && (
+                <Menu
+                  visible={menuVisible}
+                  onDismiss={() => setMenuVisible(false)}
+                  anchor={
+                    <TouchableOpacity
+                      onPress={() => {
+                        setMenuVisible(true);
+                      }}
+                    >
+                      <Ionicons
+                        name="ellipsis-horizontal"
+                        size={24}
+                        color={colors.primary}
+                      />
+                    </TouchableOpacity>
+                  }
+                  anchorPosition="bottom"
+                  contentStyle={{
+                    backgroundColor: colors.surface,
+                    borderRadius: 13,
+                    minWidth: 150,
+                  }}
                 >
-                  {createChatMutation.isPending ? (
-                    <ActivityIndicator size="small" color={colors.primary} />
-                  ) : (
-                    <Ionicons
-                      name="chatbubbles-outline"
-                      size={18}
-                      color={colors.primary}
-                    />
-                  )}
-                </TouchableOpacity>
+                  <Menu.Item
+                    onPress={() => {
+                      setMenuVisible(false);
+                      Alert.alert(
+                        "Delete Post",
+                        "Are you sure you want to delete this post?",
+                        [
+                          {
+                            text: "Cancel",
+                            style: "cancel",
+                          },
+                          {
+                            text: "Delete",
+                            style: "destructive",
+                            onPress: () => deletePostMutation.mutate(),
+                          },
+                        ],
+                      );
+                    }}
+                    title="Delete Post"
+                    titleStyle={{ fontSize: 15, color: colors.textSecondary }}
+                    style={{ minHeight: 40, height: 40 }}
+                  />
+                </Menu>
               )}
             </View>
-            <Text style={[styles.postTime, { color: colors.placeholder }]}>
-              {formatTime(post.createdAt)}
-            </Text>
-          </View>
 
-          <Text style={[styles.title, { color: colors.text }]}>{post.title}</Text>
-          <Text style={[styles.content, { color: colors.textSecondary }]}>{post.content}</Text>
+            <ScrollView style={styles.scrollView}>
+              <View
+                style={[
+                  styles.postContainer,
+                  { borderBottomColor: colors.borderLight },
+                ]}
+              >
+                <View style={styles.header}>
+                  <View style={styles.userInfo}>
+                    <Ionicons
+                      name="person-circle-outline"
+                      size={24}
+                      color={colors.textTertiary}
+                    />
+                    <Text
+                      style={[styles.username, { color: colors.textTertiary }]}
+                    >
+                      @{post.user.username}
+                    </Text>
+                    {user && user.id !== post.user.id && (
+                      <TouchableOpacity
+                        onPress={handleStartChat}
+                        disabled={createChatMutation.isPending}
+                        style={styles.chatButton}
+                      >
+                        {createChatMutation.isPending ? (
+                          <ActivityIndicator
+                            size="small"
+                            color={colors.primary}
+                          />
+                        ) : (
+                          <Ionicons
+                            name="chatbubbles-outline"
+                            size={18}
+                            color={colors.primary}
+                          />
+                        )}
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                  <Text
+                    style={[styles.postTime, { color: colors.placeholder }]}
+                  >
+                    {formatTime(post.createdAt)}
+                  </Text>
+                </View>
 
-          <View style={[styles.actions, { borderTopColor: colors.border }]}>
-            <TouchableOpacity style={styles.actionButton} onPress={handleLike}>
-              <Ionicons
-                name={post.isLiked ? "heart" : "heart-outline"}
-                size={24}
-                color={post.isLiked ? colors.danger : colors.textTertiary}
+                <Text style={[styles.title, { color: colors.text }]}>
+                  {post.title}
+                </Text>
+                <Text style={[styles.content, { color: colors.textSecondary }]}>
+                  {post.content}
+                </Text>
+
+                <View
+                  style={[styles.actions, { borderTopColor: colors.border }]}
+                >
+                  <TouchableOpacity
+                    style={styles.actionButton}
+                    onPress={handleLike}
+                  >
+                    <Ionicons
+                      name={post.isLiked ? "heart" : "heart-outline"}
+                      size={24}
+                      color={post.isLiked ? colors.danger : colors.textTertiary}
+                    />
+                    <Text
+                      style={[
+                        styles.actionText,
+                        { color: colors.textTertiary },
+                      ]}
+                    >
+                      {post._count.likes}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <View style={styles.actionButton}>
+                    <Ionicons
+                      name="chatbubble-outline"
+                      size={24}
+                      color={colors.textTertiary}
+                    />
+                    <Text
+                      style={[
+                        styles.actionText,
+                        { color: colors.textTertiary },
+                      ]}
+                    >
+                      {post._count.comments}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.commentsSection}>
+                <Text style={[styles.commentsTitle, { color: colors.text }]}>
+                  Comments ({post.comments.length})
+                </Text>
+                {post.comments.map((comment) => (
+                  <CommentItem key={comment.id} comment={comment} />
+                ))}
+              </View>
+            </ScrollView>
+
+            <View
+              style={[
+                styles.inputContainer,
+                {
+                  borderTopColor: colors.border,
+                  paddingBottom: keyboardVisible ? 12 : 12 + insets.bottom,
+                },
+              ]}
+            >
+              <TextInput
+                style={[
+                  styles.input,
+                  {
+                    borderColor: colors.inputBorder,
+                    backgroundColor: colors.input,
+                    color: colors.text,
+                  },
+                ]}
+                placeholder="Write a comment..."
+                placeholderTextColor={colors.placeholder}
+                value={comment}
+                onChangeText={setComment}
+                multiline
               />
-              <Text style={[styles.actionText, { color: colors.textTertiary }]}>
-                {post._count.likes}
-              </Text>
-            </TouchableOpacity>
-
-            <View style={styles.actionButton}>
-              <Ionicons name="chatbubble-outline" size={24} color={colors.textTertiary} />
-              <Text style={[styles.actionText, { color: colors.textTertiary }]}>
-                {post._count.comments}
-              </Text>
+              <Button
+                title="Send"
+                onPress={handleComment}
+                loading={commentMutation.isPending}
+                disabled={!comment.trim()}
+                size="small"
+              />
             </View>
-          </View>
-        </View>
-
-        <View style={styles.commentsSection}>
-          <Text style={[styles.commentsTitle, { color: colors.text }]}>
-            Comments ({post.comments.length})
-          </Text>
-          {post.comments.map((comment) => (
-            <CommentItem key={comment.id} comment={comment} />
-          ))}
-        </View>
-      </ScrollView>
-
-      <View style={[styles.inputContainer, { borderTopColor: colors.border }]}>
-        <TextInput
-          style={[
-            styles.input,
-            {
-              borderColor: colors.inputBorder,
-              backgroundColor: colors.input,
-              color: colors.text,
-            },
-          ]}
-          placeholder="Write a comment..."
-          placeholderTextColor={colors.placeholder}
-          value={comment}
-          onChangeText={setComment}
-          multiline
-        />
-        <Button
-          title="Send"
-          onPress={handleComment}
-          loading={commentMutation.isPending}
-          disabled={!comment.trim()}
-          size="small"
-        />
+          </KeyboardAvoidingView>
+        </Portal.Host>
       </View>
-    </KeyboardAvoidingView>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  detailOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 20,
+  },
   container: {
     flex: 1,
+    paddingTop: 55,
+  },
+  overlayHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
   },
   centerContainer: {
     flex: 1,

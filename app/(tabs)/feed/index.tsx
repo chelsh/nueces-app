@@ -19,6 +19,8 @@ import { useTheme } from "@/contexts/theme-context";
 import { Ionicons } from "@expo/vector-icons";
 import Carousel from "react-native-reanimated-carousel";
 import { PostDetailContent } from "@/components/post-detail-content";
+import CreatePostIcon from "@/assets/icons/createPostIcon";
+import { router } from "expo-router";
 
 interface Post {
   id: number;
@@ -90,8 +92,9 @@ export default function FeedScreen() {
   });
 
   const posts = data?.pages.flat() ?? [];
-  const carouselData: CarouselItem[] =
-    isFetchingNextPage ? [...posts, { id: -1, _isLoader: true }] : posts;
+  const carouselData: CarouselItem[] = isFetchingNextPage
+    ? [...posts, { id: -1, _isLoader: true }]
+    : posts;
 
   const handleLoadJellies = () => {
     setShowCarousel(true);
@@ -133,6 +136,11 @@ export default function FeedScreen() {
             style={styles.jelliesImage}
           />
         </TouchableOpacity>
+        <View style={styles.createPostButtonContainer}>
+          <TouchableOpacity onPress={() => router.push("/createPost")}>
+            <CreatePostIcon color={colors.primary} size={40} />
+          </TouchableOpacity>
+        </View>
       </View>
     );
   }
@@ -154,25 +162,10 @@ export default function FeedScreen() {
 
         {/* Post detail overlay on top of carousel (carousel stays mounted) */}
         {selectedPostId != null && (
-          <View
-            style={[
-              styles.detailOverlay,
-              { backgroundColor: colors.background },
-            ]}
-          >
-            <TouchableOpacity
-              style={styles.detailBackButton}
-              onPress={() => setSelectedPostId(null)}
-            >
-              <Ionicons name="chevron-back" size={28} color={colors.primary} />
-            </TouchableOpacity>
-            <View style={styles.detailContent}>
-              <PostDetailContent
-                postId={String(selectedPostId)}
-                onBack={() => setSelectedPostId(null)}
-              />
-            </View>
-          </View>
+          <PostDetailContent
+            postId={String(selectedPostId)}
+            onBack={() => setSelectedPostId(null)}
+          />
         )}
 
         {isLoading || isRefetching ? (
@@ -335,10 +328,6 @@ const styles = StyleSheet.create({
     zIndex: 21,
     padding: 8,
   },
-  detailContent: {
-    flex: 1,
-    paddingTop: 90,
-  },
   scrollContent: {
     flexGrow: 1,
     justifyContent: "center",
@@ -443,5 +432,12 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     resizeMode: "contain",
+  },
+  createPostButtonContainer: {
+    position: "absolute",
+    bottom: 20,
+    right: 20,
+    zIndex: 10,
+    padding: 8,
   },
 });

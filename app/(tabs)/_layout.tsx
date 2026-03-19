@@ -23,7 +23,6 @@ export default function TabLayout() {
         options={{
           title: "Jellies",
           tabBarIcon: ({ color, size }) => (
-            // <Ionicons name="heart-outline" size={size} color={color} />
             <JellyIcon color={color} size={size} />
           ),
         }}
