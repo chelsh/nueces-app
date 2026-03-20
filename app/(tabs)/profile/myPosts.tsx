@@ -11,20 +11,7 @@ import { PostCard } from "@/components/post-card";
 import { PostDetailContent } from "@/components/post-detail-content";
 import { EmptyState } from "@/components/empty-state";
 import { useTheme } from "@/contexts/theme-context";
-
-interface Post {
-  id: number;
-  title: string;
-  content: string;
-  user: {
-    username: string;
-  };
-  _count: {
-    likes: number;
-    comments: number;
-  };
-  createdAt: string;
-}
+import type { Post } from "@/types/post";
 
 const fetchMyPosts = async ({ pageParam }: { pageParam?: number }) => {
   const { data } = await api.get<Post[]>("/posts/my/posts", {
@@ -93,6 +80,7 @@ export default function MyPostsScreen() {
             likesCount={item._count.likes}
             commentsCount={item._count.comments}
             createdAt={item.createdAt}
+            emotion={item.emotion}
             onPress={() => setSelectedPostId(item.id)}
           />
         )}

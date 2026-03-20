@@ -1,3 +1,5 @@
+import { Emotion } from "@/types/post";
+
 export interface ThemeColors {
   background: string;
   surface: string;
@@ -50,4 +52,16 @@ export const darkTheme: ThemeColors = {
   placeholder: "#666",
   shadow: "#000",
   overlay: "rgba(0, 0, 0, 0.7)",
+};
+
+export const emotionColors: Record<Emotion, string> = {
+  ANGER: "#ff4757",
+  ANXIETY: "#FE8F0B",
+  JOY: "#ffd60a",
+  CALM: "#00b894",
+  SADNESS: "#0583F2",
+  FEAR: "#4b6584",
+  LONELINESS: "#9980fa",
+  NUMB: "#666",
+  EXCITEMENT: "#FC67B4",
 };

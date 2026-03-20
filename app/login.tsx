@@ -99,7 +99,7 @@ export default function LoginScreen() {
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={styles.content}>
           <Text style={[styles.title, { color: colors.text }]}>
-            Welcome to Lokey
+            Welcome to JellyDrop
           </Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             Choose how you want to continue
