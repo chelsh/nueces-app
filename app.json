@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "nueces-app",
-    "slug": "nueces-app",
+    "name": "JellyDrop",
+    "slug": "jellydrop-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "nuecesapp",
+    "scheme": "jellydropapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.chelsh.lowkey",
+      "bundleIdentifier": "com.chelsh.jellydrop",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -24,7 +24,7 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.chelsh.lowkey"
+      "package": "com.chelsh.jellydrop"
     },
     "web": {
       "output": "static",

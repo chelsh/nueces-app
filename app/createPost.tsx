@@ -8,12 +8,20 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  TouchableOpacity,
+  Switch,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/contexts/theme-context";
+import { EMOTION_LABELS } from "@/constants/emotion";
+import { emotionColors } from "@/constants/colors";
+import JellyIcon from "@/assets/icons/jellyIcon";
+import type { Emotion, EmotionVisibility } from "@/types/post";
+
+const EMOTIONS = Object.keys(EMOTION_LABELS) as Emotion[];
 
 export default function CreatePostScreen() {
   const router = useRouter();
@@ -21,12 +29,16 @@ export default function CreatePostScreen() {
   const queryClient = useQueryClient();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [emotion, setEmotion] = useState<Emotion | null>(null);
+  const [emotionVisibility, setEmotionVisibility] =
+    useState<EmotionVisibility>("VISIBLE");
 
   const createPostMutation = useMutation({
     mutationFn: async () => {
       await api.post("/posts", {
         title: title.trim(),
         content: content.trim(),
+        ...(emotion ? { emotion, emotionVisibility } : {}),
       });
     },
     onSuccess: () => {
@@ -105,6 +117,57 @@ export default function CreatePostScreen() {
             textAlignVertical="top"
           />
 
+          <Text style={[styles.label, { color: colors.textSecondary }]}>
+            Emotion (optional)
+          </Text>
+          <View style={styles.emotionGrid}>
+            {EMOTIONS.map((e) => {
+              const selected = emotion === e;
+              return (
+                <TouchableOpacity
+                  key={e}
+                  style={[
+                    styles.emotionChip,
+                    {
+                      backgroundColor: selected ? colors.primary : colors.input,
+                      borderColor: selected ? colors.primary : colors.inputBorder,
+                    },
+                  ]}
+                  onPress={() => setEmotion(selected ? null : e)}
+                >
+                  <JellyIcon
+                    color={selected ? "#fff" : emotionColors[e]}
+                    size={16}
+                    fill={selected ? "#fff" : emotionColors[e]}
+                  />
+                  <Text
+                    style={[
+                      styles.emotionChipText,
+                      { color: selected ? "#fff" : emotionColors[e] },
+                    ]}
+                  >
+                    {EMOTION_LABELS[e].label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {emotion && (
+            <View style={styles.visibilityRow}>
+              <Text style={[styles.visibilityLabel, { color: colors.textSecondary }]}>
+                Show emotion to others
+              </Text>
+              <Switch
+                value={emotionVisibility === "VISIBLE"}
+                onValueChange={(v) =>
+                  setEmotionVisibility(v ? "VISIBLE" : "HIDDEN")
+                }
+                trackColor={{ false: colors.inputBorder, true: colors.primary }}
+              />
+            </View>
+          )}
+
           <View style={styles.buttonContainer}>
             <Button
               title="Cancel"
@@ -159,6 +222,35 @@ const styles = StyleSheet.create({
     fontSize: 16,
     minHeight: 200,
     marginBottom: 20,
+  },
+  emotionGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 20,
+  },
+  emotionChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  emotionChipText: {
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  visibilityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
+  visibilityLabel: {
+    fontSize: 14,
+    fontWeight: "500",
   },
   buttonContainer: {
     flexDirection: "row",

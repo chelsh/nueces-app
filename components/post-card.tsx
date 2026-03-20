@@ -8,6 +8,10 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/contexts/theme-context";
 import { postFormatTime } from "@/lib/formatTime";
+import { EMOTION_LABELS } from "@/constants/emotion";
+import { emotionColors } from "@/constants/colors";
+import JellyIcon from "@/assets/icons/jellyIcon";
+import type { Emotion } from "@/types/post";
 
 interface PostCardProps {
   id: number;
@@ -17,6 +21,7 @@ interface PostCardProps {
   likesCount: number;
   commentsCount: number;
   createdAt: string;
+  emotion?: Emotion | null;
   onPress?: () => void;
 }
 
@@ -28,6 +33,7 @@ export function PostCard({
   likesCount,
   commentsCount,
   createdAt,
+  emotion,
   onPress,
 }: PostCardProps) {
   const { colors } = useTheme();
@@ -59,6 +65,14 @@ export function PostCard({
         </Text>
       </View>
 
+      {emotion && (
+        <View style={[styles.emotionBadge, { backgroundColor: colors.card }]}>
+          <JellyIcon color={emotionColors[emotion]} size={16} fill={emotionColors[emotion]} />
+          <Text style={[styles.emotionText, { color: emotionColors[emotion] }]}>
+            {EMOTION_LABELS[emotion].label}
+          </Text>
+        </View>
+      )}
       <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
       <Text
         style={[styles.content, { color: colors.textSecondary }]}
@@ -115,6 +129,20 @@ const styles = StyleSheet.create({
   },
   time: {
     fontSize: 12,
+  },
+  emotionBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginBottom: 8,
+  },
+  emotionText: {
+    fontSize: 12,
+    fontWeight: "500",
   },
   title: {
     fontSize: 18,

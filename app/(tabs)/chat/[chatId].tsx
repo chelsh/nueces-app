@@ -147,11 +147,14 @@ export default function ChatRoomScreen() {
     }
   }, [chatRoom, user, otherUsername, navigation]);
 
-  // 채팅방 입장 시 최신 메시지 로드 + 목록 무효화
+  // 채팅방 입장 시 최신 메시지 로드 + 목록 무효화, 퇴장 시에도 목록 갱신
   useEffect(() => {
     if (!chatId) return;
     queryClient.invalidateQueries({ queryKey: ["messages", chatId] });
     queryClient.invalidateQueries({ queryKey: ["chatRooms"] });
+    return () => {
+      queryClient.invalidateQueries({ queryKey: ["chatRooms"] });
+    };
   }, [chatId, queryClient]);
 
   const chatListRefetchedForChatIdRef = useRef<string | null>(null);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -24,37 +24,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
 import { useTheme } from "@/contexts/theme-context";
 import { postFormatTime } from "@/lib/formatTime";
-
-interface Comment {
-  id: number;
-  content: string;
-  user: {
-    id: number;
-    username: string;
-  };
-  childrenComments: Comment[];
-  _count: {
-    commentLikes: number;
-  };
-  createdAt: string;
-}
-
-interface PostDetail {
-  id: number;
-  title: string;
-  content: string;
-  user: {
-    id: number;
-    username: string;
-  };
-  comments: Comment[];
-  _count: {
-    likes: number;
-    comments: number;
-  };
-  isLiked: boolean;
-  createdAt: string;
-}
+import { EMOTION_LABELS } from "@/constants/emotion";
+import { emotionColors } from "@/constants/colors";
+import JellyIcon from "@/assets/icons/jellyIcon";
+import type { Comment, PostDetail } from "@/types/post";
 
 const fetchPostDetail = async (postId: string): Promise<PostDetail> => {
   const { data } = await api.get(`/posts/${postId}`);
@@ -63,9 +36,12 @@ const fetchPostDetail = async (postId: string): Promise<PostDetail> => {
 
 interface CommentItemProps {
   comment: Comment;
+  currentUserId?: number;
+  onStartChat?: (userId: number, username: string) => void;
+  onReply?: (commentId: number, username: string) => void;
 }
 
-function CommentItem({ comment }: CommentItemProps) {
+function CommentItem({ comment, currentUserId, onStartChat, onReply }: CommentItemProps) {
   const { colors } = useTheme();
 
   return (
@@ -82,10 +58,28 @@ function CommentItem({ comment }: CommentItemProps) {
           >
             @{comment.user.username}
           </Text>
+          {currentUserId != null && comment.user.id !== currentUserId && onStartChat && (
+            <TouchableOpacity
+              onPress={() => onStartChat(comment.user.id, comment.user.username)}
+              style={styles.chatButton}
+            >
+              <Ionicons name="chatbubbles-outline" size={16} color={colors.primary} />
+            </TouchableOpacity>
+          )}
         </View>
-        <Text style={[styles.commentTime, { color: colors.placeholder }]}>
-          {postFormatTime(comment.createdAt)}
-        </Text>
+        <View style={styles.commentHeaderRight}>
+          {onReply && (
+            <TouchableOpacity
+              onPress={() => onReply(comment.id, comment.user.username)}
+              style={styles.replyButton}
+            >
+              <Ionicons name="arrow-undo-outline" size={16} color={colors.textTertiary} />
+            </TouchableOpacity>
+          )}
+          <Text style={[styles.commentTime, { color: colors.placeholder }]}>
+            {postFormatTime(comment.createdAt)}
+          </Text>
+        </View>
       </View>
       <Text style={[styles.commentContent, { color: colors.textSecondary }]}>
         {comment.content}
@@ -111,6 +105,14 @@ function CommentItem({ comment }: CommentItemProps) {
               >
                 @{reply.user.username}
               </Text>
+              {currentUserId != null && reply.user.id !== currentUserId && onStartChat && (
+                <TouchableOpacity
+                  onPress={() => onStartChat(reply.user.id, reply.user.username)}
+                  style={styles.chatButton}
+                >
+                  <Ionicons name="chatbubbles-outline" size={14} color={colors.primary} />
+                </TouchableOpacity>
+              )}
             </View>
             <Text style={[styles.commentTime, { color: colors.placeholder }]}>
               {postFormatTime(reply.createdAt)}
@@ -143,6 +145,11 @@ export function PostDetailContent({
   const { user } = useAuth();
   const { colors } = useTheme();
   const [comment, setComment] = useState("");
+  const [replyingTo, setReplyingTo] = useState<{
+    commentId: number;
+    username: string;
+  } | null>(null);
+  const commentInputRef = useRef<TextInput>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 
   useEffect(() => {
@@ -184,11 +191,12 @@ export function PostDetailContent({
   });
 
   const commentMutation = useMutation({
-    mutationFn: async (content: string) => {
-      await api.post(`/posts/${postId}/comments`, { content });
+    mutationFn: async (data: { content: string; parentCommentId?: number }) => {
+      await api.post(`/posts/${postId}/comments`, data);
     },
     onSuccess: () => {
       setComment("");
+      setReplyingTo(null);
       queryClient.invalidateQueries({ queryKey: ["post", postId] });
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       queryClient.invalidateQueries({ queryKey: ["myPosts"] });
@@ -274,17 +282,25 @@ export function PostDetailContent({
 
   const handleComment = () => {
     if (comment.trim()) {
-      commentMutation.mutate(comment.trim());
+      commentMutation.mutate({
+        content: comment.trim(),
+        ...(replyingTo ? { parentCommentId: replyingTo.commentId } : {}),
+      });
     }
+  };
+
+  const handleReply = (commentId: number, username: string) => {
+    setReplyingTo({ commentId, username });
+    commentInputRef.current?.focus();
   };
 
   const handleStartChat = () => {
     if (!post) return;
-    onBack?.();
-    createChatMutation.mutate({
-      otherUserId: post.user.id,
-      otherUsername: post.user.username,
-    });
+    handleStartChatWith(post.user.id, post.user.username);
+  };
+
+  const handleStartChatWith = (otherUserId: number, otherUsername: string) => {
+    createChatMutation.mutate({ otherUserId, otherUsername });
   };
 
   return (
@@ -404,6 +420,14 @@ export function PostDetailContent({
                   </Text>
                 </View>
 
+                {post.emotion && (
+                  <View style={[styles.emotionBadge, { backgroundColor: colors.card }]}>
+                    <JellyIcon color={emotionColors[post.emotion]} size={18} fill={emotionColors[post.emotion]} />
+                    <Text style={[styles.emotionText, { color: emotionColors[post.emotion] }]}>
+                      {EMOTION_LABELS[post.emotion].label}
+                    </Text>
+                  </View>
+                )}
                 <Text style={[styles.title, { color: colors.text }]}>
                   {post.title}
                 </Text>
@@ -456,7 +480,13 @@ export function PostDetailContent({
                   Comments ({post.comments.length})
                 </Text>
                 {post.comments.map((comment) => (
-                  <CommentItem key={comment.id} comment={comment} />
+                  <CommentItem
+                    key={comment.id}
+                    comment={comment}
+                    currentUserId={user?.id}
+                    onStartChat={handleStartChatWith}
+                    onReply={handleReply}
+                  />
                 ))}
               </View>
             </ScrollView>
@@ -470,28 +500,44 @@ export function PostDetailContent({
                 },
               ]}
             >
-              <TextInput
-                style={[
-                  styles.input,
-                  {
-                    borderColor: colors.inputBorder,
-                    backgroundColor: colors.input,
-                    color: colors.text,
-                  },
-                ]}
-                placeholder="Write a comment..."
-                placeholderTextColor={colors.placeholder}
-                value={comment}
-                onChangeText={setComment}
-                multiline
-              />
-              <Button
-                title="Send"
-                onPress={handleComment}
-                loading={commentMutation.isPending}
-                disabled={!comment.trim()}
-                size="small"
-              />
+              {replyingTo && (
+                <View style={[styles.replyingToBar, { backgroundColor: colors.card }]}>
+                  <Text style={[styles.replyingToText, { color: colors.textTertiary }]}>
+                    Replying to @{replyingTo.username}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => setReplyingTo(null)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Ionicons name="close" size={16} color={colors.textTertiary} />
+                  </TouchableOpacity>
+                </View>
+              )}
+              <View style={styles.inputRow}>
+                <TextInput
+                  ref={commentInputRef}
+                  style={[
+                    styles.input,
+                    {
+                      borderColor: colors.inputBorder,
+                      backgroundColor: colors.input,
+                      color: colors.text,
+                    },
+                  ]}
+                  placeholder={replyingTo ? `Replying to @${replyingTo.username}` : "Write a comment..."}
+                  placeholderTextColor={colors.placeholder}
+                  value={comment}
+                  onChangeText={setComment}
+                  multiline
+                />
+                <Button
+                  title="Send"
+                  onPress={handleComment}
+                  loading={commentMutation.isPending}
+                  disabled={!comment.trim()}
+                  size="small"
+                />
+              </View>
             </View>
           </KeyboardAvoidingView>
         </Portal.Host>
@@ -554,6 +600,20 @@ const styles = StyleSheet.create({
   },
   postTime: {
     fontSize: 14,
+  },
+  emotionBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+    marginBottom: 12,
+  },
+  emotionText: {
+    fontSize: 13,
+    fontWeight: "500",
   },
   title: {
     fontSize: 24,
@@ -621,11 +681,14 @@ const styles = StyleSheet.create({
     borderLeftWidth: 2,
   },
   inputContainer: {
-    flexDirection: "row",
     padding: 12,
     borderTopWidth: 1,
     gap: 8,
+  },
+  inputRow: {
+    flexDirection: "row",
     alignItems: "flex-end",
+    gap: 8,
   },
   input: {
     flex: 1,
@@ -634,5 +697,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     maxHeight: 100,
+  },
+  commentHeaderRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  replyButton: {
+    padding: 4,
+  },
+  replyingToBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  replyingToText: {
+    fontSize: 12,
+    fontWeight: "500",
   },
 });

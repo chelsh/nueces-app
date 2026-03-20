@@ -22,20 +22,10 @@ import { PostDetailContent } from "@/components/post-detail-content";
 import CreatePostIcon from "@/assets/icons/createPostIcon";
 import { router } from "expo-router";
 import { postFormatTime } from "@/lib/formatTime";
-
-interface Post {
-  id: number;
-  title: string;
-  content: string;
-  user: {
-    username: string;
-  };
-  _count: {
-    likes: number;
-    comments: number;
-  };
-  createdAt: string;
-}
+import { EMOTION_LABELS } from "@/constants/emotion";
+import { emotionColors } from "@/constants/colors";
+import JellyIcon from "@/assets/icons/jellyIcon";
+import type { Post } from "@/types/post";
 
 type CarouselItem = Post | { id: -1; _isLoader: true };
 
@@ -224,6 +214,28 @@ export default function FeedScreen() {
                     onPress={() => handleCardPress((item as Post).id)}
                   >
                     <View style={styles.cardContent}>
+                      {(item as Post).emotion && (
+                        <View
+                          style={[
+                            styles.emotionBadge,
+                            { backgroundColor: colors.background },
+                          ]}
+                        >
+                          <JellyIcon
+                            color={emotionColors[(item as Post).emotion!]}
+                            size={18}
+                            fill={emotionColors[(item as Post).emotion!]}
+                          />
+                          <Text
+                            style={[
+                              styles.emotionText,
+                              { color: emotionColors[(item as Post).emotion!] },
+                            ]}
+                          >
+                            {EMOTION_LABELS[(item as Post).emotion!].label}
+                          </Text>
+                        </View>
+                      )}
                       <Text
                         style={[styles.cardTitle, { color: colors.text }]}
                         numberOfLines={2}
@@ -372,6 +384,20 @@ const styles = StyleSheet.create({
   cardContent: {
     flex: 1,
     justifyContent: "space-between",
+  },
+  emotionBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginBottom: 10,
+  },
+  emotionText: {
+    fontSize: 12,
+    fontWeight: "500",
   },
   cardTitle: {
     fontSize: 28,
