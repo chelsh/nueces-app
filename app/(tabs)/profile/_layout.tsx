@@ -77,6 +77,28 @@ export default function ProfileLayout() {
           headerLeft: () => null,
         }}
       />
+      <Stack.Screen
+        name="privacyPolicy"
+        options={{
+          title: "Privacy Policy",
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color={colors.primary} />
+            </TouchableOpacity>
+          ),
+        }}
+      />
+      <Stack.Screen
+        name="blockedUsers"
+        options={{
+          title: "Blocked Users",
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => router.back()}>
+              <Ionicons name="chevron-back" size={24} color={colors.primary} />
+            </TouchableOpacity>
+          ),
+        }}
+      />
     </Stack>
   );
 }

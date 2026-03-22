@@ -33,11 +33,30 @@ const fetchPostDetail = async (postId: string): Promise<PostDetail> => {
   return data;
 };
 
+const REPORT_REASONS = [
+  "Spam",
+  "Harassment or Bullying",
+  "Inappropriate Content",
+  "Violence or Threats",
+  "Other",
+];
+
+function showReportMenu(onSelect: (reason: string) => void) {
+  Alert.alert("Report", "Why are you reporting this?", [
+    ...REPORT_REASONS.map((reason) => ({
+      text: reason,
+      onPress: () => onSelect(reason),
+    })),
+    { text: "Cancel", style: "cancel" as const },
+  ]);
+}
+
 interface CommentItemProps {
   comment: Comment;
   currentUserId?: number;
   onStartChat?: (userId: number, username: string) => void;
   onReply?: (commentId: number, username: string) => void;
+  onBlockUser?: (userId: number, username: string) => void;
 }
 
 function CommentItem({
@@ -45,8 +64,20 @@ function CommentItem({
   currentUserId,
   onStartChat,
   onReply,
+  onBlockUser,
 }: CommentItemProps) {
   const { colors } = useTheme();
+
+  const handleCommentAction = (userId: number, username: string) => {
+    Alert.alert(`@${username}`, "", [
+      {
+        text: "Block User",
+        style: "destructive",
+        onPress: () => onBlockUser?.(userId, username),
+      },
+      { text: "Cancel", style: "cancel" },
+    ]);
+  };
 
   return (
     <View style={[styles.commentContainer, { backgroundColor: colors.card }]}>
@@ -91,6 +122,22 @@ function CommentItem({
               />
             </TouchableOpacity>
           )}
+          {currentUserId != null &&
+            comment.user.id !== currentUserId &&
+            onBlockUser && (
+              <TouchableOpacity
+                onPress={() =>
+                  handleCommentAction(comment.user.id, comment.user.username)
+                }
+                style={styles.replyButton}
+              >
+                <Ionicons
+                  name="ellipsis-horizontal"
+                  size={16}
+                  color={colors.textTertiary}
+                />
+              </TouchableOpacity>
+            )}
           <Text style={[styles.commentTime, { color: colors.placeholder }]}>
             {postFormatTime(comment.createdAt)}
           </Text>
@@ -136,9 +183,29 @@ function CommentItem({
                   </TouchableOpacity>
                 )}
             </View>
-            <Text style={[styles.commentTime, { color: colors.placeholder }]}>
-              {postFormatTime(reply.createdAt)}
-            </Text>
+            <View style={styles.commentHeaderRight}>
+              {currentUserId != null &&
+                reply.user.id !== currentUserId &&
+                onBlockUser && (
+                  <TouchableOpacity
+                    onPress={() =>
+                      handleCommentAction(reply.user.id, reply.user.username)
+                    }
+                    style={styles.replyButton}
+                  >
+                    <Ionicons
+                      name="ellipsis-horizontal"
+                      size={14}
+                      color={colors.textTertiary}
+                    />
+                  </TouchableOpacity>
+                )}
+              <Text
+                style={[styles.commentTime, { color: colors.placeholder }]}
+              >
+                {postFormatTime(reply.createdAt)}
+              </Text>
+            </View>
           </View>
           <Text
             style={[styles.commentContent, { color: colors.textSecondary }]}
@@ -280,6 +347,76 @@ export function PostDetailContent({
     },
   });
 
+  const reportPostMutation = useMutation({
+    mutationFn: async (reason: string) => {
+      await api.post(`/posts/${postId}/report`, { reason });
+    },
+    onSuccess: () => {
+      Alert.alert(
+        "Reported",
+        "Thank you for your report. We will review this post.",
+      );
+    },
+    onError: (error: any) => {
+      Alert.alert(
+        "Error",
+        error.response?.data?.message || "Failed to report post",
+      );
+    },
+  });
+
+  const blockUserMutation = useMutation({
+    mutationFn: async (userId: number) => {
+      await api.post(`/users/${userId}/block`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["recentPosts"] });
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      queryClient.invalidateQueries({ queryKey: ["myPosts"] });
+      queryClient.invalidateQueries({ queryKey: ["likedPosts"] });
+      queryClient.invalidateQueries({ queryKey: ["commentedPosts"] });
+      queryClient.invalidateQueries({ queryKey: ["chatRooms"] });
+      Alert.alert("Blocked", "This user has been blocked.", [
+        {
+          text: "OK",
+          onPress: () => {
+            if (onBack) onBack();
+            else router.back();
+          },
+        },
+      ]);
+    },
+    onError: (error: any) => {
+      Alert.alert(
+        "Error",
+        error.response?.data?.message || "Failed to block user",
+      );
+    },
+  });
+
+  const handleReportPost = () => {
+    setMenuVisible(false);
+    showReportMenu((reason) => {
+      reportPostMutation.mutate(reason);
+    });
+  };
+
+  const handleBlockUser = (userId: number, username: string) => {
+    setMenuVisible(false);
+    Alert.alert(
+      "Block User",
+      `Are you sure you want to block @${username}? You will no longer see their posts or messages.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Block",
+          style: "destructive",
+          onPress: () => blockUserMutation.mutate(userId),
+        },
+      ],
+    );
+  };
+
   const isMyPost = !!(post && user && post.user.id === user.id);
 
   if (isLoading) {
@@ -344,7 +481,7 @@ export function PostDetailContent({
                   color={colors.primary}
                 />
               </TouchableOpacity>
-              {isMyPost && (
+              {post && (
                 <Menu
                   visible={menuVisible}
                   onDismiss={() => setMenuVisible(false)}
@@ -368,29 +505,53 @@ export function PostDetailContent({
                     minWidth: 150,
                   }}
                 >
-                  <Menu.Item
-                    onPress={() => {
-                      setMenuVisible(false);
-                      Alert.alert(
-                        "Delete Post",
-                        "Are you sure you want to delete this post?",
-                        [
-                          {
-                            text: "Cancel",
-                            style: "cancel",
-                          },
-                          {
-                            text: "Delete",
-                            style: "destructive",
-                            onPress: () => deletePostMutation.mutate(),
-                          },
-                        ],
-                      );
-                    }}
-                    title="Delete Post"
-                    titleStyle={{ fontSize: 15, color: colors.textSecondary }}
-                    style={{ minHeight: 40, height: 40 }}
-                  />
+                  {isMyPost ? (
+                    <Menu.Item
+                      onPress={() => {
+                        setMenuVisible(false);
+                        Alert.alert(
+                          "Delete Post",
+                          "Are you sure you want to delete this post?",
+                          [
+                            {
+                              text: "Cancel",
+                              style: "cancel",
+                            },
+                            {
+                              text: "Delete",
+                              style: "destructive",
+                              onPress: () => deletePostMutation.mutate(),
+                            },
+                          ],
+                        );
+                      }}
+                      title="Delete Post"
+                      titleStyle={{ fontSize: 15, color: colors.textSecondary }}
+                      style={{ minHeight: 40, height: 40 }}
+                    />
+                  ) : (
+                    <>
+                      <Menu.Item
+                        onPress={handleReportPost}
+                        title="Report Post"
+                        leadingIcon="flag-outline"
+                        titleStyle={{
+                          fontSize: 15,
+                          color: colors.textSecondary,
+                        }}
+                        style={{ minHeight: 40, height: 40 }}
+                      />
+                      <Menu.Item
+                        onPress={() =>
+                          handleBlockUser(post.user.id, post.user.username)
+                        }
+                        title="Block User"
+                        leadingIcon="close-circle-outline"
+                        titleStyle={{ fontSize: 15, color: "#FF3B30" }}
+                        style={{ minHeight: 40, height: 40 }}
+                      />
+                    </>
+                  )}
                 </Menu>
               )}
             </View>
@@ -514,6 +675,7 @@ export function PostDetailContent({
                     currentUserId={user?.id}
                     onStartChat={handleStartChatWith}
                     onReply={handleReply}
+                    onBlockUser={handleBlockUser}
                   />
                 ))}
               </View>

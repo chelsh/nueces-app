@@ -53,8 +53,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "39a095d2-fb4f-4c53-aca4-73d0a18ed4c3"
+        "projectId": "570da1df-3d1b-4519-9198-8e15e0c449cd"
       }
-    }
+    },
+    "owner": "chelsh"
   }
 }

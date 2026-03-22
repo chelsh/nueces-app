@@ -90,6 +90,58 @@ export default function SettingScreen() {
 
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.textTertiary }]}>
+          Support
+        </Text>
+        <TouchableOpacity
+          style={[styles.menuItem, { backgroundColor: colors.card }]}
+          onPress={() => router.push("/(tabs)/profile/privacyPolicy")}
+        >
+          <Text style={[styles.menuText, { color: colors.textSecondary }]}>
+            Privacy Policy
+          </Text>
+          <Ionicons
+            name="chevron-forward"
+            size={20}
+            color={colors.textTertiary}
+          />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.menuItem, { backgroundColor: colors.card }]}
+          onPress={() =>
+            Alert.alert(
+              "Contact Support",
+              "Please send an email to jellydrop.app@gmail.com for any questions or feedback.",
+            )
+          }
+        >
+          <Text style={[styles.menuText, { color: colors.textSecondary }]}>
+            Contact Support
+          </Text>
+          <Ionicons name="mail-outline" size={20} color={colors.textTertiary} />
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.textTertiary }]}>
+          Safety
+        </Text>
+        <TouchableOpacity
+          style={[styles.menuItem, { backgroundColor: colors.card }]}
+          onPress={() => router.push("/(tabs)/profile/blockedUsers")}
+        >
+          <Text style={[styles.menuText, { color: colors.textSecondary }]}>
+            Blocked Users
+          </Text>
+          <Ionicons
+            name="chevron-forward"
+            size={20}
+            color={colors.textTertiary}
+          />
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.textTertiary }]}>
           Account Actions
         </Text>
         <TouchableOpacity
