@@ -371,7 +371,8 @@ const styles = StyleSheet.create({
     height: CARD_HEIGHT,
     marginHorizontal: (SCREEN_WIDTH - CARD_WIDTH) / 2,
     borderRadius: 20,
-    padding: 24,
+    paddingHorizontal: 24,
+    paddingVertical: 16,
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
@@ -388,12 +389,11 @@ const styles = StyleSheet.create({
   emotionBadge: {
     flexDirection: "row",
     alignItems: "center",
-    alignSelf: "flex-start",
+    alignSelf: "flex-end",
     gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
-    marginBottom: 10,
   },
   emotionText: {
     fontSize: 12,

@@ -130,7 +130,9 @@ export default function CreatePostScreen() {
                     styles.emotionChip,
                     {
                       backgroundColor: selected ? colors.primary : colors.input,
-                      borderColor: selected ? colors.primary : colors.inputBorder,
+                      borderColor: selected
+                        ? colors.primary
+                        : colors.inputBorder,
                     },
                   ]}
                   onPress={() => setEmotion(selected ? null : e)}
@@ -155,7 +157,12 @@ export default function CreatePostScreen() {
 
           {emotion && (
             <View style={styles.visibilityRow}>
-              <Text style={[styles.visibilityLabel, { color: colors.textSecondary }]}>
+              <Text
+                style={[
+                  styles.visibilityLabel,
+                  { color: colors.textSecondary },
+                ]}
+              >
                 Show emotion to others
               </Text>
               <Switch
@@ -167,6 +174,13 @@ export default function CreatePostScreen() {
               />
             </View>
           )}
+
+          <Text style={[styles.note, { color: colors.textTertiary }]}>
+            The post disappears from feed after 24h
+          </Text>
+          <Text style={[styles.note, { color: colors.textTertiary }]}>
+            Still visible on your profile
+          </Text>
 
           <View style={styles.buttonContainer}>
             <Button
@@ -257,5 +271,9 @@ const styles = StyleSheet.create({
     gap: 12,
     marginTop: "auto",
     paddingBottom: 16,
+  },
+  note: {
+    fontSize: 12,
+    fontWeight: "500",
   },
 });
