@@ -26,7 +26,6 @@ function RootLayoutContent() {
           name="createPost"
           options={{ presentation: "modal", title: "Create Jelly" }}
         />
-        <Stack.Screen name="post/[id]" options={{ title: "Jelly Details" }} />
       </Stack>
       <StatusBar style={isLightMode ? "dark" : "light"} />
     </NavigationThemeProvider>

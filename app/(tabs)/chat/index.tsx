@@ -6,10 +6,10 @@ import {
   StyleSheet,
   ActivityIndicator,
   TouchableOpacity,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/lib/api";
 import { connectChatSocket } from "@/lib/chatSocket";
 import { EmptyState } from "@/components/empty-state";
@@ -123,10 +123,9 @@ export default function ChatListScreen() {
               }
             >
               <View style={styles.avatarContainer}>
-                <Ionicons
-                  name="person-circle-outline"
-                  size={50}
-                  color={colors.textTertiary}
+                <Image
+                  source={require("@/assets/images/profile.png")}
+                  style={{ width: 50, height: 50, borderRadius: 25 }}
                 />
               </View>
               <View style={styles.chatInfo}>
