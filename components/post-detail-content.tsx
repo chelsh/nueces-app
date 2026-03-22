@@ -17,7 +17,6 @@ import {
 import { useRouter } from "expo-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
-
 import { Menu, Portal } from "react-native-paper";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -25,7 +24,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
 import { useTheme } from "@/contexts/theme-context";
 import { postFormatTime } from "@/lib/formatTime";
-import { EMOTION_LABELS } from "@/constants/emotion";
 import { emotionColors } from "@/constants/colors";
 import JellyIcon from "@/assets/icons/jellyIcon";
 import type { Comment, PostDetail } from "@/types/post";

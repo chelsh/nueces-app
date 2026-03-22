@@ -1,7 +1,7 @@
 import React from "react";
 import Svg, { Path } from "react-native-svg";
 
-export default function JellyIcon({
+export default function CreatePostIcon({
   color,
   size,
   fill = "none",
