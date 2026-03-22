@@ -1,14 +1,8 @@
 import React from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-} from "react-native";
+import { View, Text, StyleSheet, Pressable, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/contexts/theme-context";
 import { postFormatTime } from "@/lib/formatTime";
-import { EMOTION_LABELS } from "@/constants/emotion";
 import { emotionColors } from "@/constants/colors";
 import JellyIcon from "@/assets/icons/jellyIcon";
 import type { Emotion } from "@/types/post";
@@ -51,28 +45,28 @@ export function PostCard({
     >
       <View style={styles.header}>
         <View style={styles.userInfo}>
-          <Ionicons
-            name="person-circle-outline"
-            size={20}
-            color={colors.textTertiary}
+          <Image
+            source={require("@/assets/images/profile.png")}
+            style={{ width: 20, height: 20, borderRadius: 10 }}
           />
           <Text style={[styles.username, { color: colors.textTertiary }]}>
             @{username}
           </Text>
         </View>
-        <Text style={[styles.time, { color: colors.placeholder }]}>
-          {postFormatTime(createdAt)}
-        </Text>
-      </View>
-
-      {emotion && (
-        <View style={[styles.emotionBadge, { backgroundColor: colors.card }]}>
-          <JellyIcon color={emotionColors[emotion]} size={16} fill={emotionColors[emotion]} />
-          <Text style={[styles.emotionText, { color: emotionColors[emotion] }]}>
-            {EMOTION_LABELS[emotion].label}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {emotion && (
+            <JellyIcon
+              color={emotionColors[emotion]}
+              size={16}
+              fill={emotionColors[emotion]}
+            />
+          )}
+          <Text style={[styles.time, { color: colors.placeholder }]}>
+            {postFormatTime(createdAt)}
           </Text>
         </View>
-      )}
+      </View>
+
       <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
       <Text
         style={[styles.content, { color: colors.textSecondary }]}
@@ -129,20 +123,6 @@ const styles = StyleSheet.create({
   },
   time: {
     fontSize: 12,
-  },
-  emotionBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-    marginBottom: 8,
-  },
-  emotionText: {
-    fontSize: 12,
-    fontWeight: "500",
   },
   title: {
     fontSize: 18,

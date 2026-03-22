@@ -12,6 +12,7 @@ import {
   Platform,
   Alert,
   Modal,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -41,31 +42,43 @@ interface CommentItemProps {
   onReply?: (commentId: number, username: string) => void;
 }
 
-function CommentItem({ comment, currentUserId, onStartChat, onReply }: CommentItemProps) {
+function CommentItem({
+  comment,
+  currentUserId,
+  onStartChat,
+  onReply,
+}: CommentItemProps) {
   const { colors } = useTheme();
 
   return (
     <View style={[styles.commentContainer, { backgroundColor: colors.card }]}>
       <View style={styles.commentHeader}>
         <View style={styles.commentUserInfo}>
-          <Ionicons
-            name="person-circle-outline"
-            size={20}
-            color={colors.textTertiary}
+          <Image
+            source={require("@/assets/images/profile.png")}
+            style={{ width: 20, height: 20, borderRadius: 10 }}
           />
           <Text
             style={[styles.commentUsername, { color: colors.textTertiary }]}
           >
             @{comment.user.username}
           </Text>
-          {currentUserId != null && comment.user.id !== currentUserId && onStartChat && (
-            <TouchableOpacity
-              onPress={() => onStartChat(comment.user.id, comment.user.username)}
-              style={styles.chatButton}
-            >
-              <Ionicons name="chatbubbles-outline" size={16} color={colors.primary} />
-            </TouchableOpacity>
-          )}
+          {currentUserId != null &&
+            comment.user.id !== currentUserId &&
+            onStartChat && (
+              <TouchableOpacity
+                onPress={() =>
+                  onStartChat(comment.user.id, comment.user.username)
+                }
+                style={styles.chatButton}
+              >
+                <Ionicons
+                  name="chatbubbles-outline"
+                  size={16}
+                  color={colors.primary}
+                />
+              </TouchableOpacity>
+            )}
         </View>
         <View style={styles.commentHeaderRight}>
           {onReply && (
@@ -73,7 +86,11 @@ function CommentItem({ comment, currentUserId, onStartChat, onReply }: CommentIt
               onPress={() => onReply(comment.id, comment.user.username)}
               style={styles.replyButton}
             >
-              <Ionicons name="arrow-undo-outline" size={16} color={colors.textTertiary} />
+              <Ionicons
+                name="arrow-undo-outline"
+                size={16}
+                color={colors.textTertiary}
+              />
             </TouchableOpacity>
           )}
           <Text style={[styles.commentTime, { color: colors.placeholder }]}>
@@ -95,24 +112,31 @@ function CommentItem({ comment, currentUserId, onStartChat, onReply }: CommentIt
         >
           <View style={styles.commentHeader}>
             <View style={styles.commentUserInfo}>
-              <Ionicons
-                name="person-circle-outline"
-                size={18}
-                color={colors.textTertiary}
+              <Image
+                source={require("@/assets/images/profile.png")}
+                style={{ width: 18, height: 18, borderRadius: 9 }}
               />
               <Text
                 style={[styles.commentUsername, { color: colors.textTertiary }]}
               >
                 @{reply.user.username}
               </Text>
-              {currentUserId != null && reply.user.id !== currentUserId && onStartChat && (
-                <TouchableOpacity
-                  onPress={() => onStartChat(reply.user.id, reply.user.username)}
-                  style={styles.chatButton}
-                >
-                  <Ionicons name="chatbubbles-outline" size={14} color={colors.primary} />
-                </TouchableOpacity>
-              )}
+              {currentUserId != null &&
+                reply.user.id !== currentUserId &&
+                onStartChat && (
+                  <TouchableOpacity
+                    onPress={() =>
+                      onStartChat(reply.user.id, reply.user.username)
+                    }
+                    style={styles.chatButton}
+                  >
+                    <Ionicons
+                      name="chatbubbles-outline"
+                      size={14}
+                      color={colors.primary}
+                    />
+                  </TouchableOpacity>
+                )}
             </View>
             <Text style={[styles.commentTime, { color: colors.placeholder }]}>
               {postFormatTime(reply.createdAt)}
@@ -382,10 +406,9 @@ export function PostDetailContent({
               >
                 <View style={styles.header}>
                   <View style={styles.userInfo}>
-                    <Ionicons
-                      name="person-circle-outline"
-                      size={24}
-                      color={colors.textTertiary}
+                    <Image
+                      source={require("@/assets/images/profile.png")}
+                      style={{ width: 24, height: 24, borderRadius: 12 }}
                     />
                     <Text
                       style={[styles.username, { color: colors.textTertiary }]}
@@ -413,21 +436,28 @@ export function PostDetailContent({
                       </TouchableOpacity>
                     )}
                   </View>
-                  <Text
-                    style={[styles.postTime, { color: colors.placeholder }]}
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 8,
+                    }}
                   >
-                    {postFormatTime(post.createdAt)}
-                  </Text>
-                </View>
-
-                {post.emotion && (
-                  <View style={[styles.emotionBadge, { backgroundColor: colors.card }]}>
-                    <JellyIcon color={emotionColors[post.emotion]} size={18} fill={emotionColors[post.emotion]} />
-                    <Text style={[styles.emotionText, { color: emotionColors[post.emotion] }]}>
-                      {EMOTION_LABELS[post.emotion].label}
+                    {post.emotion && (
+                      <JellyIcon
+                        color={emotionColors[post.emotion]}
+                        size={18}
+                        fill={emotionColors[post.emotion]}
+                      />
+                    )}
+                    <Text
+                      style={[styles.postTime, { color: colors.placeholder }]}
+                    >
+                      {postFormatTime(post.createdAt)}
                     </Text>
                   </View>
-                )}
+                </View>
+
                 <Text style={[styles.title, { color: colors.text }]}>
                   {post.title}
                 </Text>
@@ -501,15 +531,29 @@ export function PostDetailContent({
               ]}
             >
               {replyingTo && (
-                <View style={[styles.replyingToBar, { backgroundColor: colors.card }]}>
-                  <Text style={[styles.replyingToText, { color: colors.textTertiary }]}>
+                <View
+                  style={[
+                    styles.replyingToBar,
+                    { backgroundColor: colors.card },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.replyingToText,
+                      { color: colors.textTertiary },
+                    ]}
+                  >
                     Replying to @{replyingTo.username}
                   </Text>
                   <TouchableOpacity
                     onPress={() => setReplyingTo(null)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
-                    <Ionicons name="close" size={16} color={colors.textTertiary} />
+                    <Ionicons
+                      name="close"
+                      size={16}
+                      color={colors.textTertiary}
+                    />
                   </TouchableOpacity>
                 </View>
               )}
@@ -524,7 +568,11 @@ export function PostDetailContent({
                       color: colors.text,
                     },
                   ]}
-                  placeholder={replyingTo ? `Replying to @${replyingTo.username}` : "Write a comment..."}
+                  placeholder={
+                    replyingTo
+                      ? `Replying to @${replyingTo.username}`
+                      : "Write a comment..."
+                  }
                   placeholderTextColor={colors.placeholder}
                   value={comment}
                   onChangeText={setComment}
