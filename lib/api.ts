@@ -1,8 +1,8 @@
 import axios from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// export const API_URL = process.env.EXPO_PUBLIC_API_URL;
-export const API_URL = "http://localhost:3000";
+export const API_URL = process.env.EXPO_PUBLIC_API_URL;
+// export const API_URL = "http://localhost:3000";
 if (!API_URL) {
   throw new Error("EXPO_PUBLIC_API_URL is not set");
 }
