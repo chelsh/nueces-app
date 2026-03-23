@@ -376,6 +376,7 @@ export function PostDetailContent({
       queryClient.invalidateQueries({ queryKey: ["likedPosts"] });
       queryClient.invalidateQueries({ queryKey: ["commentedPosts"] });
       queryClient.invalidateQueries({ queryKey: ["chatRooms"] });
+      queryClient.invalidateQueries({ queryKey: ["blockedUsers"] });
       Alert.alert("Blocked", "This user has been blocked.", [
         {
           text: "OK",

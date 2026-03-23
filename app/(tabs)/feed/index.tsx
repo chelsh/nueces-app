@@ -163,7 +163,7 @@ export default function FeedScreen() {
           />
         )}
 
-        {isLoading || isRefetching ? (
+        {isLoading ? (
           <View style={styles.centerContainer}>
             <ActivityIndicator size="large" color={colors.primary} />
           </View>

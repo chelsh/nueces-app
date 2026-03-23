@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
 import { useAuth } from "@/contexts/auth-context";
 import { useTheme } from "@/contexts/theme-context";
@@ -22,22 +22,22 @@ import JellyIcon from "@/assets/icons/jellyIcon";
 export default function ProfileScreen() {
   const router = useRouter();
   const navigation = useNavigation();
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, setUser, isLoading: authLoading } = useAuth();
   const { colors } = useTheme();
   const [isEditing, setIsEditing] = useState(false);
   const [username, setUsername] = useState("");
-  const queryClient = useQueryClient();
 
   const updateUsernameMutation = useMutation({
     mutationFn: async (newUsername: string) => {
       const { data } = await api.patch("/auth/me", { username: newUsername });
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       setIsEditing(false);
+      if (user) {
+        setUser({ ...user, username: data.username });
+      }
       Alert.alert("Success", "Username updated successfully");
-      // 사용자 정보 다시 가져오기
-      queryClient.invalidateQueries({ queryKey: ["user"] });
     },
     onError: (error: any) => {
       Alert.alert(

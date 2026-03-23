@@ -15,10 +15,13 @@ import {
   KeyboardAvoidingView,
   Keyboard,
   Platform,
+  Alert,
+  TouchableOpacity,
 } from "react-native";
-import { useLocalSearchParams, useNavigation } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import {
   useInfiniteQuery,
+  useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -47,6 +50,7 @@ interface ChatRoom {
     id: number;
     username: string;
   }[];
+  isBlockedByOther?: boolean;
 }
 
 const fetchChatRoom = async (chatId: string): Promise<ChatRoom> => {
@@ -108,17 +112,103 @@ type ChatListItem =
   | { type: "message"; message: Message; messageIndex: number }
   | { type: "date"; dateKey: string; dateLabel: string };
 
+const REPORT_REASONS = [
+  "Spam",
+  "Harassment or Bullying",
+  "Inappropriate Content",
+  "Violence or Threats",
+  "Other",
+];
+
 export default function ChatRoomScreen() {
   const { chatId, otherUsername } = useLocalSearchParams<{
     chatId: string;
     otherUsername?: string;
   }>();
   const navigation = useNavigation();
+  const router = useRouter();
   const { user } = useAuth();
   const { colors } = useTheme();
   const [message, setMessage] = useState("");
   const flatListRef = useRef<FlatList>(null);
   const queryClient = useQueryClient();
+
+  const blockUserMutation = useMutation({
+    mutationFn: async (userId: number) => {
+      await api.post(`/users/${userId}/block`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["chatRooms"] });
+      queryClient.invalidateQueries({ queryKey: ["blockedUsers"] });
+      queryClient.invalidateQueries({ queryKey: ["recentPosts"] });
+      Alert.alert("Blocked", "This user has been blocked.", [
+        { text: "OK", onPress: () => router.back() },
+      ]);
+    },
+    onError: (error: any) => {
+      Alert.alert(
+        "Error",
+        error.response?.data?.message || "Failed to block user",
+      );
+    },
+  });
+
+  const reportUserMutation = useMutation({
+    mutationFn: async (data: { userId: number; reason: string }) => {
+      await api.post(`/users/${data.userId}/report`, {
+        reason: data.reason,
+      });
+    },
+    onSuccess: () => {
+      Alert.alert(
+        "Reported",
+        "Thank you for your report. We will review this user.",
+      );
+    },
+    onError: (error: any) => {
+      Alert.alert(
+        "Error",
+        error.response?.data?.message || "Failed to report user",
+      );
+    },
+  });
+
+  const handleHeaderMenu = (otherUserId: number, otherName: string) => {
+    Alert.alert(`@${otherName}`, "", [
+      {
+        text: "Report User",
+        onPress: () => {
+          Alert.alert("Report", "Why are you reporting this user?", [
+            ...REPORT_REASONS.map((reason) => ({
+              text: reason,
+              onPress: () =>
+                reportUserMutation.mutate({ userId: otherUserId, reason }),
+            })),
+            { text: "Cancel", style: "cancel" as const },
+          ]);
+        },
+      },
+      {
+        text: "Block User",
+        style: "destructive",
+        onPress: () => {
+          Alert.alert(
+            "Block User",
+            `Are you sure you want to block @${otherName}? You will no longer see their posts or messages.`,
+            [
+              { text: "Cancel", style: "cancel" },
+              {
+                text: "Block",
+                style: "destructive",
+                onPress: () => blockUserMutation.mutate(otherUserId),
+              },
+            ],
+          );
+        },
+      },
+      { text: "Cancel", style: "cancel" },
+    ]);
+  };
 
   // params로 받은 username이 있으면 즉시 설정
   useLayoutEffect(() => {
@@ -135,17 +225,34 @@ export default function ChatRoomScreen() {
     enabled: !!chatId,
   });
 
-  // chatRoom 데이터로부터 상대방 username 업데이트 (fallback)
+  // chatRoom 데이터로부터 상대방 username 업데이트 (fallback) + 헤더 메뉴
   useEffect(() => {
-    if (chatRoom && user && !otherUsername) {
+    if (chatRoom && user) {
       const otherUser = chatRoom.users.find((u) => u.id !== user.id);
       if (otherUser) {
+        if (!otherUsername) {
+          navigation.setOptions({
+            title: `@${otherUser.username}`,
+          });
+        }
         navigation.setOptions({
-          title: `@${otherUser.username}`,
+          headerRight: () => (
+            <TouchableOpacity
+              onPress={() =>
+                handleHeaderMenu(otherUser.id, otherUser.username)
+              }
+            >
+              <Ionicons
+                name="ellipsis-horizontal"
+                size={22}
+                color={colors.primary}
+              />
+            </TouchableOpacity>
+          ),
         });
       }
     }
-  }, [chatRoom, user, otherUsername, navigation]);
+  }, [chatRoom, user, otherUsername, navigation, colors]);
 
   // 채팅방 입장 시 최신 메시지 로드 + 목록 무효화, 퇴장 시에도 목록 갱신
   useEffect(() => {
@@ -407,6 +514,16 @@ export default function ChatRoomScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={100}
     >
+      {chatRoom?.isBlockedByOther && (
+        <View
+          style={[styles.blockedBanner, { backgroundColor: colors.card }]}
+        >
+          <Ionicons name="ban-outline" size={16} color={colors.textTertiary} />
+          <Text style={[styles.blockedBannerText, { color: colors.textTertiary }]}>
+            This user has blocked you. You can no longer send messages.
+          </Text>
+        </View>
+      )}
       <FlatList
         ref={flatListRef}
         data={listItems}
@@ -553,6 +670,21 @@ export default function ChatRoomScreen() {
         }
       />
 
+      {chatRoom?.isBlockedByOther ? (
+        <View
+          style={[
+            styles.inputContainer,
+            {
+              backgroundColor: colors.surface,
+              borderTopColor: colors.border,
+            },
+          ]}
+        >
+          <Text style={[styles.blockedInputText, { color: colors.placeholder }]}>
+            You cannot reply to this conversation.
+          </Text>
+        </View>
+      ) : (
       <View
         style={[
           styles.inputContainer,
@@ -586,6 +718,7 @@ export default function ChatRoomScreen() {
           size="small"
         />
       </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -688,5 +821,21 @@ const styles = StyleSheet.create({
   emptySubtext: {
     fontSize: 14,
     marginTop: 8,
+  },
+  blockedBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  blockedBannerText: {
+    fontSize: 13,
+    flex: 1,
+  },
+  blockedInputText: {
+    fontSize: 14,
+    textAlign: "center",
+    paddingVertical: 4,
   },
 });
