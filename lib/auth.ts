@@ -45,6 +45,13 @@ export const logout = async (): Promise<void> => {
   console.log('✓ Token removed');
 };
 
+// 계정 삭제
+export const deleteAccount = async (): Promise<void> => {
+  await api.delete('/auth/me');
+  await AsyncStorage.multiRemove(['accessToken', 'refreshToken']);
+  console.log('✓ Account deleted');
+};
+
 // 이메일로 인증 코드 전송 (계정 생성 또는 로그인용)
 export const sendEmailCode = async (email: string): Promise<void> => {
   await api.post('/auth/send-email-code', { email });

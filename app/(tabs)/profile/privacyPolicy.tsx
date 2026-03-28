@@ -11,7 +11,7 @@ export default function PrivacyPolicyScreen() {
       contentContainerStyle={styles.content}
     >
       <Text style={[styles.lastUpdated, { color: colors.textTertiary }]}>
-        Last Updated: March 22, 2026
+        Last Updated: March 27, 2026
       </Text>
 
       <Text style={[styles.body, { color: colors.textSecondary }]}>
@@ -73,6 +73,11 @@ export default function PrivacyPolicyScreen() {
         Posts are automatically removed from the public feed after 24 hours but
         remain accessible on your profile. You may delete your posts at any
         time. Account data is retained until you choose to delete your account.
+        {"\n\n"}When you delete your account, your profile is deactivated and
+        you will no longer be able to log in or use the app. Your previously
+        created posts, comments, and likes will remain visible to other users
+        but will no longer be associated with an active account. Other users
+        will not be able to start new conversations with you.
       </Text>
 
       <Text style={[styles.heading, { color: colors.text }]}>
@@ -80,16 +85,17 @@ export default function PrivacyPolicyScreen() {
       </Text>
       <Text style={[styles.body, { color: colors.textSecondary }]}>
         You have the right to:{"\n"}- Access your personal data{"\n"}- Delete
-        your posts and comments{"\n"}- Request deletion of your account{"\n"}-
-        Opt out of providing an email address
+        your posts and comments{"\n"}- Delete your account directly from the
+        app via Settings &gt; Delete Account{"\n"}- Opt out of providing an
+        email address
       </Text>
 
       <Text style={[styles.heading, { color: colors.text }]}>
         7. Children&apos;s Privacy
       </Text>
       <Text style={[styles.body, { color: colors.textSecondary }]}>
-        JellyDrop is not intended for children under 17 years of age. We do not
-        knowingly collect personal information from children under 17.
+        JellyDrop is not intended for children under 4 years of age. We do not
+        knowingly collect personal information from children under 4.
       </Text>
 
       <Text style={[styles.heading, { color: colors.text }]}>

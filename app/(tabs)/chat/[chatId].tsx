@@ -51,6 +51,7 @@ interface ChatRoom {
     username: string;
   }[];
   isBlockedByOther?: boolean;
+  isOtherUserDeleted?: boolean;
 }
 
 const fetchChatRoom = async (chatId: string): Promise<ChatRoom> => {
@@ -514,7 +515,17 @@ export default function ChatRoomScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={100}
     >
-      {chatRoom?.isBlockedByOther && (
+      {chatRoom?.isOtherUserDeleted && (
+        <View
+          style={[styles.blockedBanner, { backgroundColor: colors.card }]}
+        >
+          <Ionicons name="person-remove-outline" size={16} color={colors.textTertiary} />
+          <Text style={[styles.blockedBannerText, { color: colors.textTertiary }]}>
+            This user has deleted their account. You can no longer send messages.
+          </Text>
+        </View>
+      )}
+      {chatRoom?.isBlockedByOther && !chatRoom?.isOtherUserDeleted && (
         <View
           style={[styles.blockedBanner, { backgroundColor: colors.card }]}
         >
@@ -670,7 +681,7 @@ export default function ChatRoomScreen() {
         }
       />
 
-      {chatRoom?.isBlockedByOther ? (
+      {chatRoom?.isOtherUserDeleted || chatRoom?.isBlockedByOther ? (
         <View
           style={[
             styles.inputContainer,
