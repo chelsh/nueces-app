@@ -11,11 +11,35 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/contexts/theme-context";
 import { useAuth } from "@/contexts/auth-context";
+import { deleteAccount } from "@/lib/auth";
 
 export default function SettingScreen() {
   const router = useRouter();
   const { isLightMode, toggleTheme, colors } = useTheme();
   const { user, logout } = useAuth();
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      "Delete Account",
+      "Are you sure you want to delete your account? This action cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteAccount();
+              await logout();
+              router.replace("/login" as any);
+            } catch {
+              Alert.alert("Error", "Failed to delete account. Please try again.");
+            }
+          },
+        },
+      ],
+    );
+  };
 
   const handleLogout = () => {
     const message = user?.emailVerified
@@ -149,6 +173,14 @@ export default function SettingScreen() {
           onPress={handleLogout}
         >
           <Text style={[styles.menuText, { color: "#FF3B30" }]}>Log Out</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.menuItem, { backgroundColor: colors.card }]}
+          onPress={handleDeleteAccount}
+        >
+          <Text style={[styles.menuText, { color: "#FF3B30" }]}>
+            Delete Account
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
