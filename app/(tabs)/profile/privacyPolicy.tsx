@@ -70,7 +70,7 @@ export default function PrivacyPolicyScreen() {
         5. Data Retention
       </Text>
       <Text style={[styles.body, { color: colors.textSecondary }]}>
-        Posts are automatically removed from the public feed after 24 hours but
+        Posts are automatically removed from the public feed after 72 hours but
         remain accessible on your profile. You may delete your posts at any
         time. Account data is retained until you choose to delete your account.
         {"\n\n"}When you delete your account, your profile is deactivated and
