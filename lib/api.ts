@@ -1,8 +1,8 @@
 import axios from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export const API_URL = process.env.EXPO_PUBLIC_API_URL;
-// export const API_URL = "http://localhost:3000";
+// export const API_URL = process.env.EXPO_PUBLIC_API_URL;
+export const API_URL = "http://localhost:3000";
 if (!API_URL) {
   throw new Error("EXPO_PUBLIC_API_URL is not set");
 }
@@ -53,8 +53,11 @@ api.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
           return api(originalRequest);
         }
-      } catch (refreshError) {
-        await AsyncStorage.multiRemove(["accessToken", "refreshToken"]);
+      } catch (refreshError: any) {
+        // 401일 때만 토큰 삭제 (DB 오류/네트워크 에러 등 500/network error는 토큰 유지)
+        if (refreshError.response?.status === 401) {
+          await AsyncStorage.multiRemove(["accessToken", "refreshToken"]);
+        }
         return Promise.reject(refreshError);
       }
     }

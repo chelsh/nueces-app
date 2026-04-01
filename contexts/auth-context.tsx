@@ -33,10 +33,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(userData);
           console.log('✓ User info loaded:', userData.username);
           registerPushToken();
-        } catch {
-          console.log('✗ Token invalid, need to login');
-          await logoutFn();
-          setUser(null);
+        } catch (error: any) {
+          // 401일 때만 토큰 삭제 (DB 오류/네트워크 에러는 토큰 유지)
+          if (error.response?.status === 401) {
+            console.log('✗ Token invalid (401), clearing tokens');
+            await logoutFn();
+            setUser(null);
+          } else {
+            console.log('✗ Auth check failed (non-401), keeping tokens:', error.message);
+          }
         }
       } else {
         console.log('→ No token found, need to login');
