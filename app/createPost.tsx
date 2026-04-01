@@ -176,7 +176,7 @@ export default function CreatePostScreen() {
           )}
 
           <Text style={[styles.note, { color: colors.textTertiary }]}>
-            The post disappears from feed after 24h
+            The post disappears from feed after 72h
           </Text>
           <Text style={[styles.note, { color: colors.textTertiary }]}>
             Still visible on your profile

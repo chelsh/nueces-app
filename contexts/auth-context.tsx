@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { autoLogin, getMe, hasToken, logout as logoutFn, User } from '@/lib/auth';
+import { registerPushToken, unregisterPushToken } from '@/lib/notifications';
 
 interface AuthContextType {
   user: User | null;
@@ -31,9 +32,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const userData = await getMe();
           setUser(userData);
           console.log('✓ User info loaded:', userData.username);
-        } catch {
-          console.log('✗ Token invalid, need to login');
-          await logoutFn(); // 유효하지 않은 토큰 제거
+          registerPushToken();
+        } catch (error: any) {
+          // 401일 때만 토큰 삭제 (DB 오류/네트워크 에러는 토큰 유지)
+          if (error.response?.status === 401) {
+            console.log('✗ Token invalid (401), clearing tokens');
+            await logoutFn();
+            setUser(null);
+          } else {
+            console.log('✗ Auth check failed (non-401), keeping tokens:', error.message);
+          }
         }
       } else {
         console.log('→ No token found, need to login');
@@ -50,6 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const response = await autoLogin();
       setUser(response.user);
+      registerPushToken();
     } catch (error) {
       console.error('Login failed:', error);
       throw error;
@@ -59,6 +68,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
+    await unregisterPushToken();
     await logoutFn();
     setUser(null);
   };
