@@ -57,6 +57,7 @@ interface CommentItemProps {
   onStartChat?: (userId: number, username: string) => void;
   onReply?: (commentId: number, username: string) => void;
   onBlockUser?: (userId: number, username: string) => void;
+  onDeleteComment?: (commentId: number) => void;
 }
 
 function CommentItem({
@@ -65,17 +66,20 @@ function CommentItem({
   onStartChat,
   onReply,
   onBlockUser,
+  onDeleteComment,
 }: CommentItemProps) {
   const { colors } = useTheme();
+  const [menuVisible, setMenuVisible] = useState<number | null>(null);
 
-  const handleCommentAction = (userId: number, username: string) => {
-    Alert.alert(`@${username}`, "", [
-      {
-        text: "Block User",
-        style: "destructive",
-        onPress: () => onBlockUser?.(userId, username),
-      },
+  const handleDeleteComment = (commentId: number) => {
+    setMenuVisible(null);
+    Alert.alert("Delete Comment", "Are you sure you want to delete this comment?", [
       { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => onDeleteComment?.(commentId),
+      },
     ]);
   };
 
@@ -122,28 +126,79 @@ function CommentItem({
               />
             </TouchableOpacity>
           )}
+          {currentUserId != null && comment.user.id === currentUserId && onDeleteComment && !comment.deletedAt && (
+            <Menu
+              visible={menuVisible === comment.id}
+              onDismiss={() => setMenuVisible(null)}
+              anchor={
+                <TouchableOpacity
+                  onPress={() => setMenuVisible(comment.id)}
+                  style={styles.replyButton}
+                >
+                  <Ionicons
+                    name="ellipsis-horizontal"
+                    size={16}
+                    color={colors.textTertiary}
+                  />
+                </TouchableOpacity>
+              }
+              anchorPosition="bottom"
+              contentStyle={{
+                backgroundColor: colors.surface,
+                borderRadius: 13,
+                minWidth: 150,
+              }}
+            >
+              <Menu.Item
+                onPress={() => handleDeleteComment(comment.id)}
+                title="Delete Comment"
+                titleStyle={{ fontSize: 15, color: "#FF3B30" }}
+                style={{ minHeight: 40, height: 40 }}
+              />
+            </Menu>
+          )}
           {currentUserId != null &&
             comment.user.id !== currentUserId &&
             onBlockUser && (
-              <TouchableOpacity
-                onPress={() =>
-                  handleCommentAction(comment.user.id, comment.user.username)
+              <Menu
+                visible={menuVisible === comment.id}
+                onDismiss={() => setMenuVisible(null)}
+                anchor={
+                  <TouchableOpacity
+                    onPress={() => setMenuVisible(comment.id)}
+                    style={styles.replyButton}
+                  >
+                    <Ionicons
+                      name="ellipsis-horizontal"
+                      size={16}
+                      color={colors.textTertiary}
+                    />
+                  </TouchableOpacity>
                 }
-                style={styles.replyButton}
+                anchorPosition="bottom"
+                contentStyle={{
+                  backgroundColor: colors.surface,
+                  borderRadius: 13,
+                  minWidth: 150,
+                }}
               >
-                <Ionicons
-                  name="ellipsis-horizontal"
-                  size={16}
-                  color={colors.textTertiary}
+                <Menu.Item
+                  onPress={() => {
+                    setMenuVisible(null);
+                    onBlockUser(comment.user.id, comment.user.username);
+                  }}
+                  title="Block User"
+                  titleStyle={{ fontSize: 15, color: "#FF3B30" }}
+                  style={{ minHeight: 40, height: 40 }}
                 />
-              </TouchableOpacity>
+              </Menu>
             )}
           <Text style={[styles.commentTime, { color: colors.placeholder }]}>
             {postFormatTime(comment.createdAt)}
           </Text>
         </View>
       </View>
-      <Text style={[styles.commentContent, { color: colors.textSecondary }]}>
+      <Text style={[styles.commentContent, { color: comment.deletedAt ? colors.placeholder : colors.textSecondary }]}>
         {comment.content}
       </Text>
 
@@ -184,21 +239,72 @@ function CommentItem({
                 )}
             </View>
             <View style={styles.commentHeaderRight}>
+              {currentUserId != null && reply.user.id === currentUserId && onDeleteComment && !reply.deletedAt && (
+                <Menu
+                  visible={menuVisible === reply.id}
+                  onDismiss={() => setMenuVisible(null)}
+                  anchor={
+                    <TouchableOpacity
+                      onPress={() => setMenuVisible(reply.id)}
+                      style={styles.replyButton}
+                    >
+                      <Ionicons
+                        name="ellipsis-horizontal"
+                        size={14}
+                        color={colors.textTertiary}
+                      />
+                    </TouchableOpacity>
+                  }
+                  anchorPosition="bottom"
+                  contentStyle={{
+                    backgroundColor: colors.surface,
+                    borderRadius: 13,
+                    minWidth: 150,
+                  }}
+                >
+                  <Menu.Item
+                    onPress={() => handleDeleteComment(reply.id)}
+                    title="Delete Comment"
+                    titleStyle={{ fontSize: 15, color: "#FF3B30" }}
+                    style={{ minHeight: 40, height: 40 }}
+                  />
+                </Menu>
+              )}
               {currentUserId != null &&
                 reply.user.id !== currentUserId &&
                 onBlockUser && (
-                  <TouchableOpacity
-                    onPress={() =>
-                      handleCommentAction(reply.user.id, reply.user.username)
+                  <Menu
+                    visible={menuVisible === reply.id}
+                    onDismiss={() => setMenuVisible(null)}
+                    anchor={
+                      <TouchableOpacity
+                        onPress={() => setMenuVisible(reply.id)}
+                        style={styles.replyButton}
+                      >
+                        <Ionicons
+                          name="ellipsis-horizontal"
+                          size={14}
+                          color={colors.textTertiary}
+                        />
+                      </TouchableOpacity>
                     }
-                    style={styles.replyButton}
+                    anchorPosition="bottom"
+                    contentStyle={{
+                      backgroundColor: colors.surface,
+                      borderRadius: 13,
+                      minWidth: 150,
+                    }}
                   >
-                    <Ionicons
-                      name="ellipsis-horizontal"
-                      size={14}
-                      color={colors.textTertiary}
+                    <Menu.Item
+                      onPress={() => {
+                        setMenuVisible(null);
+                        onBlockUser(reply.user.id, reply.user.username);
+                      }}
+                      title="Block User"
+                      titleStyle={{ fontSize: 15, color: "#FF3B30" }}
+                      style={{ minHeight: 40, height: 40 }}
                     />
-                  </TouchableOpacity>
+                  </Menu>
                 )}
               <Text
                 style={[styles.commentTime, { color: colors.placeholder }]}
@@ -208,7 +314,7 @@ function CommentItem({
             </View>
           </View>
           <Text
-            style={[styles.commentContent, { color: colors.textSecondary }]}
+            style={[styles.commentContent, { color: reply.deletedAt ? colors.placeholder : colors.textSecondary }]}
           >
             {reply.content}
           </Text>
@@ -322,6 +428,21 @@ export function PostDetailContent({
       Alert.alert(
         "Error",
         error.response?.data?.message || "Failed to create chat",
+      );
+    },
+  });
+
+  const deleteCommentMutation = useMutation({
+    mutationFn: async (commentId: number) => {
+      await api.delete(`/posts/comments/${commentId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["post", postId] });
+    },
+    onError: (error: any) => {
+      Alert.alert(
+        "Error",
+        error.response?.data?.message || "Failed to delete comment",
       );
     },
   });
@@ -677,6 +798,7 @@ export function PostDetailContent({
                     onStartChat={handleStartChatWith}
                     onReply={handleReply}
                     onBlockUser={handleBlockUser}
+                    onDeleteComment={(commentId) => deleteCommentMutation.mutate(commentId)}
                   />
                 ))}
               </View>
