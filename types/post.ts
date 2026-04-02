@@ -31,6 +31,7 @@ export interface Post {
 export interface Comment {
   id: number;
   content: string;
+  deletedAt: string | null;
   user: {
     id: number;
     username: string;
