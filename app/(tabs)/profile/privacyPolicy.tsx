@@ -112,7 +112,7 @@ export default function PrivacyPolicyScreen() {
       </Text>
       <Text style={[styles.body, { color: colors.textSecondary }]}>
         If you have any questions about this Privacy Policy, please contact us
-        at: jellydrop.app@gmail.com
+        at: support@jelly-drop.com
       </Text>
 
       <View style={styles.bottomSpacer} />

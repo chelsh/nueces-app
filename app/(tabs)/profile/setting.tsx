@@ -134,7 +134,7 @@ export default function SettingScreen() {
           onPress={() =>
             Alert.alert(
               "Contact Support",
-              "Please send an email to jellydrop.app@gmail.com for any questions or feedback.",
+              "Please send an email to support@jelly-drop.com for any questions or feedback.",
             )
           }
         >
