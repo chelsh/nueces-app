@@ -15,7 +15,7 @@ import {
   Image,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { Menu, Portal } from "react-native-paper";
 import { api } from "@/lib/api";
@@ -376,8 +376,29 @@ export function PostDetailContent({
     mutationFn: async () => {
       await api.post(`/posts/${postId}/like`);
     },
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["post", postId] });
+      const previous = queryClient.getQueryData<PostDetail>(["post", postId]);
+      if (previous) {
+        queryClient.setQueryData<PostDetail>(["post", postId], {
+          ...previous,
+          isLiked: !previous.isLiked,
+          _count: {
+            ...previous._count,
+            likes: previous.isLiked
+              ? previous._count.likes - 1
+              : previous._count.likes + 1,
+          },
+        });
+      }
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["post", postId], context.previous);
+      }
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["post", postId] });
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       queryClient.invalidateQueries({ queryKey: ["myPosts"] });
       queryClient.invalidateQueries({ queryKey: ["likedPosts"] });
@@ -410,6 +431,37 @@ export function PostDetailContent({
       });
       return { ...response.data, otherUsername: data.otherUsername };
     },
+    onMutate: async (data) => {
+      await queryClient.cancelQueries({ queryKey: ["chatRooms"] });
+      const previous = queryClient.getQueryData(["chatRooms"]);
+
+      queryClient.setQueryData<InfiniteData<{ id: number; users: { id: number; username: string }[]; chatMessages: any[]; updatedAt: string }[]>>(
+        ["chatRooms"],
+        (old) => {
+          const tempRoom = {
+            id: -Date.now(),
+            users: [
+              ...(user ? [{ id: user.id, username: user.username }] : []),
+              { id: data.otherUserId, username: data.otherUsername },
+            ],
+            chatMessages: [],
+            updatedAt: new Date().toISOString(),
+          };
+          if (!old) {
+            return { pages: [[tempRoom]], pageParams: [undefined] };
+          }
+          return {
+            ...old,
+            pages: [
+              [tempRoom, ...(old.pages[0] ?? [])],
+              ...old.pages.slice(1),
+            ],
+          };
+        },
+      );
+
+      return { previous };
+    },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["chatRooms"] });
 
@@ -424,7 +476,10 @@ export function PostDetailContent({
         });
       }, 50);
     },
-    onError: (error: any) => {
+    onError: (error: any, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["chatRooms"], context.previous);
+      }
       Alert.alert(
         "Error",
         error.response?.data?.message || "Failed to create chat",

@@ -299,6 +299,8 @@ export default function ChatRoomScreen() {
     queryClient.refetchQueries({ queryKey: ["chatRooms"] });
   }, [chatId, messagesData?.pages?.length, queryClient]);
 
+  const [optimisticMessages, setOptimisticMessages] = useState<Message[]>([]);
+
   const messages = (messagesData?.pages ?? [])
     .slice()
     .reverse()
@@ -306,11 +308,16 @@ export default function ChatRoomScreen() {
   const otherUserLastReadMessageId =
     messagesData?.pages[0]?.otherUserLastReadMessageId ?? null;
 
+  const allMessages = useMemo(
+    () => [...messages, ...optimisticMessages],
+    [messages, optimisticMessages],
+  );
+
   const listItems = useMemo((): ChatListItem[] => {
     const items: ChatListItem[] = [];
-    for (let i = 0; i < messages.length; i++) {
-      const msg = messages[i];
-      const prev = messages[i - 1];
+    for (let i = 0; i < allMessages.length; i++) {
+      const msg = allMessages[i];
+      const prev = allMessages[i - 1];
       if (
         !prev ||
         getLocalDateKey(msg.createdAt) !== getLocalDateKey(prev.createdAt)
@@ -324,13 +331,13 @@ export default function ChatRoomScreen() {
       items.push({ type: "message", message: msg, messageIndex: i });
     }
     return items;
-  }, [messages]);
+  }, [allMessages]);
 
   // 내 메시지 중 "Read"는 상대가 읽은 가장 마지막 것에만, "Unread"는 읽지 않은 가장 마지막 것에만 표시
   const { lastReadMessageIdAmongMine, lastUnreadMessageIdAmongMine } =
     useMemo(() => {
-      const myIds = messages
-        .filter((m) => m.user.id === user?.id)
+      const myIds = allMessages
+        .filter((m) => m.user.id === user?.id && m.id > 0)
         .map((m) => m.id);
       if (myIds.length === 0)
         return {
@@ -392,6 +399,7 @@ export default function ChatRoomScreen() {
               sendFallbackTimerRef.current = null;
             }
             setSendPendingRef.current(false);
+            setOptimisticMessages((prev) => prev.slice(1));
           }
         };
         const onReadCursorUpdated = (payload: {
@@ -428,12 +436,19 @@ export default function ChatRoomScreen() {
 
   const handleSend = () => {
     const content = message.trim();
-    if (!content || !chatId) return;
+    if (!content || !chatId || !user) return;
     const sock = getChatSocket();
     if (!sock?.connected) {
       console.warn("Socket not connected");
       return;
     }
+    const tempMessage: Message = {
+      id: -Date.now(),
+      content,
+      user: { id: user.id, username: user.username ?? "" },
+      createdAt: new Date().toISOString(),
+    };
+    setOptimisticMessages((prev) => [...prev, tempMessage]);
     setSendPending(true);
     setMessage("");
     sendFallbackTimerRef.current = setTimeout(
@@ -447,6 +462,7 @@ export default function ChatRoomScreen() {
       }
       setSendPending(false);
       setMessage(content);
+      setOptimisticMessages((prev) => prev.slice(0, -1));
     });
     sock.emit("send_message", { chatId, content });
   };
@@ -589,13 +605,14 @@ export default function ChatRoomScreen() {
           const isMyMessage = itemMsg.user.id === user?.id;
           const isFirstInStreak =
             messageIndex === 0 ||
-            messages[messageIndex - 1].user.id !== itemMsg.user.id;
+            allMessages[messageIndex - 1].user.id !== itemMsg.user.id;
           const showUsername = !isMyMessage && isFirstInStreak;
-          const next = messages[messageIndex + 1];
+          const next = allMessages[messageIndex + 1];
           const showTime =
             !next ||
             next.user.id !== itemMsg.user.id ||
             !sameMinute(itemMsg.createdAt, next.createdAt);
+          const isOptimistic = itemMsg.id < 0;
           return (
             <View
               style={[
@@ -603,6 +620,7 @@ export default function ChatRoomScreen() {
                 isMyMessage
                   ? styles.myMessageWrapper
                   : styles.otherMessageWrapper,
+                isOptimistic && { opacity: 0.5 },
               ]}
             >
               {showUsername && (
