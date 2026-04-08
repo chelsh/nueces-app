@@ -128,10 +128,12 @@ export default function LoginScreen() {
       <KeyboardAvoidingView
         style={[styles.container, { backgroundColor: colors.background }]}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
+        enabled={Platform.OS === "ios" && !Platform.isPad}
       >
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
         >
           <View style={styles.form}>
             <Text style={[styles.formTitle, { color: colors.text }]}>

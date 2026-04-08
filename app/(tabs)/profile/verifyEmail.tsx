@@ -92,10 +92,12 @@ export default function VerifyEmailScreen() {
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: colors.background }]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
+      enabled={Platform.OS === "ios" && !Platform.isPad}
     >
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
       >
         <View style={styles.form}>
           <Text style={[styles.description, { color: colors.textSecondary }]}>
